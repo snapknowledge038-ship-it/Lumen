@@ -1302,13 +1302,20 @@
 
   <script>
     /* =========================================
-       0. SUPABASE CLIENT, LOCAL POINTS & SESSION LOGS SYNC
+       0. SUPABASE CLIENT, PERSISTENT AUTH & SESSION LOGS SYNC
     ========================================= */
     const SUPABASE_URL = 'https://ruihqefzubqpooxrblgr.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ1aWhxZWZ6dWJxcG9veHJibGdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTYzNzgsImV4cCI6MjExMjQ3MjM3OH0.-5x0kfclNAslb6B7iVqOO-oeprDClzaR8-aK9mMvTpc';
     let supabaseClient = null;
     if (window.supabase && SUPABASE_URL.startsWith('http')) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: window.localStorage
+        }
+      });
     }
 
     const LOCAL_POINTS_KEY = 'lumen_points_v1';
@@ -1316,6 +1323,7 @@
 
     let currentUser = null;
     let homeSessionLogs = [];
+    let authInitialized = false;
     let lumenState = {
       points: 0,
       selected_avatar: 'avatar/f1.jpeg',
@@ -1385,6 +1393,24 @@
       }).join('');
     }
 
+    async function applyAuthSession(session) {
+      if (session && session.user) {
+        currentUser = session.user;
+        await fetchOrCreateProfile();
+      } else {
+        currentUser = null;
+        lumenState = {
+          points: readLocalPointsAndLogs(),
+          selected_avatar: 'avatar/f1.jpeg',
+          unlocked_avatars: ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
+          unlocked_sounds: []
+        };
+      }
+      syncDisplayedPoints();
+      renderUserNavAndProfile();
+      renderSfxButtons();
+    }
+
     async function initSupabaseSession() {
       syncDisplayedPoints();
       if (!supabaseClient) {
@@ -1392,14 +1418,17 @@
         renderSfxButtons();
         return;
       }
+
+      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        authInitialized = true;
+        await applyAuthSession(session);
+      });
+
       const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session && session.user) {
-        currentUser = session.user;
-        await fetchOrCreateProfile();
+      if (!authInitialized) {
+        authInitialized = true;
+        await applyAuthSession(session);
       }
-      syncDisplayedPoints();
-      renderUserNavAndProfile();
-      renderSfxButtons();
     }
 
     async function fetchOrCreateProfile() {
@@ -1559,10 +1588,7 @@
         statusEl.textContent = error.message;
         return;
       }
-      currentUser = data.user;
-      await fetchOrCreateProfile();
-      syncDisplayedPoints();
-      renderSfxButtons();
+      await applyAuthSession(data.session);
       closeModal('modal-login');
       renderAvatarSections();
       openModal('modal-profile');
@@ -1581,15 +1607,14 @@
         statusEl.textContent = error.message;
         return;
       }
-      if (data.user) {
-        currentUser = data.user;
-        await fetchOrCreateProfile();
-        syncDisplayedPoints();
-        renderSfxButtons();
+      if (data.session) {
+        await applyAuthSession(data.session);
         closeModal('modal-login');
         renderAvatarSections();
         openModal('modal-profile');
         showToast('Account ready! Pick your free avatar.');
+      } else {
+        statusEl.textContent = 'Confirmation email sent! Please verify your email before logging in.';
       }
     });
 
@@ -1597,15 +1622,7 @@
       if (supabaseClient) {
         await supabaseClient.auth.signOut();
       }
-      currentUser = null;
-      lumenState = {
-        points: readLocalPointsAndLogs(),
-        selected_avatar: 'avatar/f1.jpeg',
-        unlocked_avatars: ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
-        unlocked_sounds: []
-      };
-      renderUserNavAndProfile();
-      renderSfxButtons();
+      await applyAuthSession(null);
       closeModal('modal-profile');
       showToast('Logged out.');
     });
