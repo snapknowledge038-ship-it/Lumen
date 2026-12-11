@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUMEN — Study Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,700;1,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #040711;
+      --bg-top: #0b1630;
+      --bg-panel: rgba(10, 16, 34, 0.82);
+      --neon-cyan: #00f3ff;
+      --neon-mint: #00ffa3;
+      --neon-purple: #b537f2;
+      --neon-cyan-rgb: 0, 243, 255;
+      --neon-mint-rgb: 0, 255, 163;
+      --neon-purple-rgb: 181, 55, 242;
+      --glow-mult: 1;
+      --frame-radius: 26px;
+      --text-main: #eaf6ff;
+      --text-muted: #9cb6d1;
+      --border-glow: rgba(var(--neon-cyan-rgb), 0.38);
+
+      /* Dynamic Mist Controls: Hidden before start, dense early, faint past halfway, clear at 00:00 */
+      --mist-opacity: 1;
+      --mist-blur: 36px;
+      --mist-base-alpha: 0.995;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, var(--bg-top) 0%, var(--bg-deep) 78%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================
+       1. SINGLE 4:3 BACKGROUND IMAGE WITH LIVE MOTION
+    ========================================= */
+    .bg-scene-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-4x3-stage {
+      position: relative;
+      width: min(94vw, calc(86vh * 4 / 3));
+      aspect-ratio: 4 / 3;
+      border-radius: var(--frame-radius);
+      overflow: hidden;
+      box-shadow: 0 0 calc(50px * var(--glow-mult)) rgba(0, 0, 0, 0.65);
+      transition: border-radius 0.35s ease;
+    }
+
+    .bg-4x3-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.03);
+      transition: opacity 0.8s ease;
+    }
+
+    .bg-4x3-stage img.active {
+      opacity: 1;
+      animation: liveBgMotion 16s ease-in-out infinite alternate;
+    }
+
+    @keyframes liveBgMotion {
+      0% { transform: scale(1.02) translate(0%, 0%); }
+      50% { transform: scale(1.08) translate(-1.5%, -1%); }
+      100% { transform: scale(1.04) translate(1.5%, 1%); }
+    }
+
+    .bg-ambient-fill {
+      position: fixed;
+      inset: -12px;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      filter: blur(22px) brightness(0.42);
+      transform: scale(1.08);
+      pointer-events: none;
+      transition: background-image 0.8s ease;
+    }
+
+    .mist-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: var(--mist-opacity);
+      visibility: visible;
+      transition: opacity 1.3s ease, backdrop-filter 1.3s ease, visibility 0.4s ease;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(215, 236, 250, 0.25), transparent 55%),
+        radial-gradient(circle at 80% 70%, rgba(155, 195, 222, 0.2), transparent 60%),
+        linear-gradient(180deg, rgba(6, 12, 24, var(--mist-base-alpha)) 0%, rgba(10, 18, 36, var(--mist-base-alpha)) 100%);
+      backdrop-filter: blur(var(--mist-blur)) saturate(0.3);
+    }
+
+    .mist-overlay.cleared {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .mist-overlay::before {
+      content: '';
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(225, 242, 255, 0.14) 0%, transparent 52%),
+        radial-gradient(ellipse at 70% 60%, rgba(180, 215, 240, 0.12) 0%, transparent 58%);
+      animation: mistDrift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes mistDrift {
+      0% { transform: translate(-2%, -1.5%) scale(1); }
+      50% { transform: translate(2.5%, 1.5%) scale(1.05); }
+      100% { transform: translate(-1.5%, 2%) scale(1.02); }
+    }
+
+    /* =========================================
+       2. CUSTOM ANIMATION & CELEBRATION CANVASES
+    ========================================= */
+    #custom-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       3. COLLAPSIBLE TOP MENU & LIVE POINTS PILL
+    ========================================= */
+    .top-menu-corner {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .top-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .points-top-pill {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.45);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      color: var(--neon-mint);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 calc(14px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.22);
+      user-select: none;
+    }
+
+    .dots-toggle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-glow);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      color: var(--neon-cyan);
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 calc(16px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25);
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .dots-toggle-btn:hover {
+      background: var(--neon-cyan);
+      color: #040711;
+      transform: scale(1.05);
+    }
+
+    .dots-toggle-btn.audio-playing {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 calc(16px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.55);
+    }
+
+    .collapsible-nav {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 175px;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(9, 15, 32, 0.95);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      animation: popMenu 0.2s ease;
+    }
+
+    .collapsible-nav.open {
+      display: flex;
+    }
+
+    @keyframes popMenu {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .menu-item-btn {
+      width: 100%;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-item-btn:hover,
+    .menu-item-btn.active-state {
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    /* =========================================
+       4. CENTER TIMER WORKSPACE
+    ========================================= */
+    .timer-center-stage {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px 20px;
+      text-align: center;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .timer-center-stage.hidden-stage {
+      opacity: 0;
+      transform: scale(0.94);
+      pointer-events: none;
+    }
+
+    .session-status-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(6, 12, 26, 0.72);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.45);
+      color: var(--neon-mint);
+      backdrop-filter: blur(8px);
+    }
+
+    .timer-digits {
+      font-size: clamp(3.6rem, 15vw, 6.8rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      padding: 12px 28px;
+      border-radius: var(--frame-radius);
+      background: rgba(5, 10, 22, 0.56);
+      border: 1.5px solid rgba(var(--neon-cyan-rgb), 0.45);
+      backdrop-filter: blur(10px);
+      box-shadow:
+        0 0 calc(32px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25),
+        inset 0 0 calc(20px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.12);
+      text-shadow: 0 0 calc(22px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.55);
+      user-select: none;
+      transition: border-radius 0.35s ease;
+    }
+
+    .font-style-0 { font-family: 'Outfit', sans-serif; font-weight: 700; }
+    .font-style-1 { font-family: 'Cinzel Decorative', serif; font-weight: 900; letter-spacing: 0.02em; }
+    .font-style-2 { font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
+    .font-style-3 { font-family: 'Playfair Display', serif; font-weight: 700; font-style: italic; }
+    .font-style-4 { font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: -0.02em; }
+
+    .running-quote {
+      max-width: 460px;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background: rgba(5, 10, 22, 0.52);
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+    }
+
+    .meta-tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .music-indicator-tag {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: rgba(5, 10, 22, 0.48);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.22);
+    }
+
+    .reward-preview-tag {
+      font-size: 0.78rem;
+      color: var(--neon-mint);
+      background: rgba(5, 10, 22, 0.52);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.28);
+      font-weight: 600;
+    }
+
+    .timer-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .ctrl-btn {
+      padding: 11px 18px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-glow);
+      background: rgba(8, 15, 32, 0.84);
+      backdrop-filter: blur(10px);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.45);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 0 calc(20px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.4);
+    }
+
+    .ctrl-btn.primary:hover {
+      box-shadow: 0 0 calc(28px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.75);
+    }
+
+    /* =========================================
+       5. RANDOM 3:4 FLOATING VIDEOS (v1.mp4 / v2.mp4) & END VIDEO (v3.mp4)
+    ========================================= */
+    .floating-3x4-video {
+      position: fixed;
+      width: min(170px, 38vw);
+      aspect-ratio: 3 / 4;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid rgba(var(--neon-cyan-rgb), 0.65);
+      box-shadow:
+        0 0 calc(24px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.35),
+        0 10px 28px rgba(0, 0, 0, 0.55);
+      background: #050a18;
+      z-index: 16;
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .floating-3x4-video.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .floating-3x4-video video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .end-side-video {
+      position: fixed;
+      right: min(24px, 5vw);
+      bottom: min(28px, 6vh);
+      width: min(195px, 42vw);
+      aspect-ratio: 3 / 4;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid var(--neon-mint);
+      box-shadow:
+        0 0 calc(30px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.5),
+        0 12px 32px rgba(0, 0, 0, 0.65);
+      background: #050a18;
+      z-index: 26;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(16px) scale(0.95);
+      transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s ease;
+    }
+
+    .end-side-video.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .end-side-video video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* =========================================
+       6. END DARK OVERLAY & ACTION BUTTONS
+    ========================================= */
+    .end-dark-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(3, 6, 14, 0.88);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .end-dark-menu.open {
+      display: flex;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .end-heading {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2px;
+    }
+
+    .earned-points-banner {
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(var(--neon-mint-rgb), 0.12);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.45);
+      color: var(--neon-mint);
+      font-size: 0.96rem;
+      font-weight: 700;
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.25);
+    }
+
+    .end-buttons-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .end-action-btn {
+      padding: 13px 20px;
+      border-radius: 15px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid var(--neon-cyan);
+      background: rgba(11, 20, 44, 0.9);
+      color: var(--text-main);
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25);
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .end-action-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(var(--neon-cyan-rgb), 0.18);
+      box-shadow: 0 0 calc(26px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.55);
+    }
+
+    .end-action-btn.relax-btn {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.25);
+    }
+
+    .end-action-btn.relax-btn:hover {
+      background: rgba(var(--neon-mint-rgb), 0.18);
+      box-shadow: 0 0 calc(26px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.55);
+    }
+
+    /* =========================================
+       7. MODALS (SETUP, CONFIRM OK/NO, CUSTOMIZE, AUDIO WINDOW, LOGS, ABOUT)
+    ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 7, 17, 0.88);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .modal-backdrop.top-layer {
+      z-index: 80;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(11, 18, 38, 0.96);
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 0 calc(35px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25);
+      text-align: center;
+    }
+
+    .modal-card::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal-card::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    .modal-card.wide-card {
+      max-width: 560px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--neon-cyan);
+    }
+
+    .motivation-badge {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.1);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.35);
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(5, 10, 24, 0.85);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .preset-btn.selected {
+      background: var(--neon-cyan);
+      color: #040711;
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 14px rgba(var(--neon-cyan-rgb), 0.5);
+    }
+
+    .custom-time-inputs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field-box {
+      flex: 1;
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .field-box label {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-box input,
+    .field-box select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.35);
+      background: rgba(4, 9, 20, 0.92);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .field-box input[type="number"] {
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .field-box input:focus,
+    .field-box select:focus {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.3);
+    }
+
+    .primary-action-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 calc(22px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .primary-action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 calc(30px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.75);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 9px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    /* Small Confirmation Popup (OK / No) */
+    .confirm-card {
+      max-width: 380px;
+      padding: 22px 20px;
+    }
+
+    .confirm-message {
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin-bottom: 18px;
+    }
+
+    .confirm-btns-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .confirm-btn {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid var(--neon-cyan);
+      transition: 0.2s ease;
+    }
+
+    .confirm-btn.ok-btn {
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      border: none;
+    }
+
+    .confirm-btn.no-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+
+    .confirm-btn.no-btn:hover {
+      background: rgba(var(--neon-cyan-rgb), 0.18);
+    }
+
+    /* =========================================
+       8. AUDIO CONTROLLER MODAL (MATCHING INDEX.HTML)
+    ========================================= */
+    .audio-controls-top {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .audio-ctrl-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glow);
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .audio-ctrl-btn.active {
+      background: var(--neon-mint);
+      color: #040711;
+      border-color: var(--neon-mint);
+    }
+
+    .audio-ctrl-btn.muted {
+      background: rgba(255, 71, 105, 0.22);
+      border-color: #ff4769;
+      color: #ff8fa3;
+    }
+
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.22);
+    }
+
+    .volume-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--neon-cyan);
+      white-space: nowrap;
+      min-width: 72px;
+      text-align: left;
+    }
+
+    .volume-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(var(--neon-cyan-rgb), 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.8);
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      background: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.8);
+      cursor: pointer;
+    }
+
+    .volume-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    .sfx-section {
+      text-align: left;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.22);
+    }
+
+    .sfx-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--neon-mint);
+      margin-bottom: 8px;
+    }
+
+    .sfx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 7px;
+    }
+
+    .sfx-chip-btn {
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 11, 25, 0.85);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      transition: 0.2s ease;
+    }
+
+    .sfx-chip-btn.locked {
+      opacity: 0.45;
+      filter: grayscale(88%) brightness(75%);
+    }
+
+    .sfx-chip-btn.locked:hover {
+      opacity: 0.72;
+      border-color: var(--neon-mint);
+    }
+
+    .sfx-chip-btn.playing {
+      border-color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.16);
+      color: var(--neon-mint);
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.28);
+    }
+
+    .track-list {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      text-align: left;
+    }
+
+    .track-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .track-list::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    .track-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.2s;
+    }
+
+    .track-item:hover {
+      border-color: rgba(var(--neon-cyan-rgb), 0.4);
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+    }
+
+    .track-item.playing {
+      border-color: var(--neon-cyan);
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      color: var(--neon-cyan);
+      font-weight: 600;
+    }
+
+    .track-count {
+      font-size: 0.78rem;
+      opacity: 0.75;
+      margin-right: 8px;
+      font-weight: 700;
+    }
+
+    /* Session Logs Modal */
+    .log-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.25);
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .log-list {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .log-entry {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .log-entry.completed {
+      border-color: rgba(var(--neon-mint-rgb), 0.35);
+    }
+
+    .log-entry-title {
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .log-entry-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .log-pts-badge {
+      font-weight: 700;
+      color: var(--neon-mint);
+      white-space: nowrap;
+    }
+
+    /* Customize Controls inside Customize Window */
+    .custom-section {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .custom-section-label {
+      display: block;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .swatch-pill {
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 10, 24, 0.85);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: 0.2s;
+    }
+
+    .swatch-pill.selected {
+      border-color: var(--neon-cyan);
+      background: rgba(var(--neon-cyan-rgb), 0.18);
+      color: var(--neon-cyan);
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--neon-cyan);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(10, 18, 38, 0.95);
+      border: 1px solid var(--neon-mint);
+      color: var(--neon-mint);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.3s ease;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    #toast a {
+      color: var(--neon-cyan);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Soft blurred ambient fill behind 4:3 image -->
+  <div class="bg-ambient-fill" id="bg-ambient-fill"></div>
+
+  <!-- Single 4:3 Background Image Stage (images/1.jpg - images/75.jpg) -->
+  <div class="bg-scene-layer">
+    <div class="bg-4x3-stage" id="bg-4x3-stage"></div>
+  </div>
+
+  <!-- Mist Overlay: Hidden before start & thick early, faint past halfway, clear only when 00:00 -->
+  <div class="mist-overlay" id="mist-overlay"></div>
+
+  <!-- Custom Theme Particle Canvas -->
+  <canvas id="custom-canvas"></canvas>
+
+  <!-- Completion Star/Light Powder Burst Canvas -->
+  <canvas id="celebration-canvas"></canvas>
+
+  <!-- Top Points Pill & Collapsible Menu -->
+  <div class="top-menu-corner">
+    <div class="top-bar-actions">
+      <div class="points-top-pill" id="top-points-display">✦ 0 Pts</div>
+      <button type="button" class="dots-toggle-btn" id="btn-dots-menu" title="Menu" aria-label="Toggle Menu">&#8942;</button>
+    </div>
+    <nav class="collapsible-nav" id="collapsible-nav">
+      <a href="index.html" class="menu-item-btn">Home</a>
+      <button type="button" class="menu-item-btn" id="nav-logs-btn">Session Logs</button>
+      <button type="button" class="menu-item-btn" id="nav-about-btn">About</button>
+      <button type="button" class="menu-item-btn" id="nav-share-btn">Share</button>
+      <button type="button" class="menu-item-btn" id="nav-audio-btn">Audio</button>
+      <button type="button" class="menu-item-btn" id="nav-customize-btn">Customize</button>
+      <button type="button" class="menu-item-btn" id="nav-feedback-btn">Feedback</button>
+    </nav>
+  </div>
+
+  <!-- Center Timer Stage -->
+  <main class="timer-center-stage" id="timer-center-stage">
+    <div class="session-status-pill" id="session-status">Paused • Ready</div>
+    <div class="timer-digits font-style-0" id="timer-display">25:00</div>
+    <div class="running-quote" id="live-motivation">Stillness sharpens the mind.</div>
+
+    <div class="meta-tags-row">
+      <div class="music-indicator-tag" id="music-status-tag">Music: Off • Vol 80%</div>
+      <div class="reward-preview-tag" id="reward-preview-tag">Reward: +8 Pts</div>
+    </div>
+
+    <div class="timer-controls-row">
+      <button type="button" class="ctrl-btn primary" id="btn-play-pause">Start</button>
+      <button type="button" class="ctrl-btn" id="btn-restart">Restart</button>
+      <button type="button" class="ctrl-btn" id="btn-add-5">+5m</button>
+      <button type="button" class="ctrl-btn" id="btn-pick-time">Time</button>
+    </div>
+  </main>
+
+  <!-- Random 3:4 Floating Videos (videos/v1.mp4 & v2.mp4) -->
+  <div class="floating-3x4-video" id="float-video-box">
+    <video id="float-video-el" muted playsinline preload="metadata"></video>
+  </div>
+
+  <!-- End Celebration Side Video (videos/v3.mp4) -->
+  <div class="end-side-video" id="end-side-video">
+    <video id="end-video-el" muted playsinline preload="metadata"></video>
+  </div>
+
+  <!-- Post-Completion Dark Screen with Action Buttons -->
+  <div class="end-dark-menu" id="end-dark-menu">
+    <div class="end-heading">Session Complete</div>
+    <div class="earned-points-banner" id="earned-points-banner">+8 Points Earned • Total: 8 Pts</div>
+    <p style="color: var(--text-muted); font-size: 0.94rem; max-width: 340px;">
+      Your quiet focus cycle has finished and been logged. Choose your next step.
+    </p>
+    <div class="end-buttons-group">
+      <button type="button" class="end-action-btn" id="end-restart-btn">Restart Timer</button>
+      <button type="button" class="end-action-btn" id="end-view-logs-btn">View Session Log</button>
+      <a href="relax.html" class="end-action-btn relax-btn">Relaxing Section</a>
+      <a href="index.html" class="end-action-btn">Home</a>
+    </div>
+  </div>
+
+  <!-- 1. Initial Time Selection Modal (Includes Music 1 - 30) -->
+  <div class="modal-backdrop open" id="setup-modal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="close-setup-modal-btn" title="Enter Timer">&times;</button>
+      <div class="motivation-badge" id="modal-motivation">"One quiet hour builds unshakable focus."</div>
+      <h2 class="modal-title">Choose Your Focus Time</h2>
+
+      <div class="preset-grid">
+        <button type="button" class="preset-btn" data-min="15" data-sec="0">15 min</button>
+        <button type="button" class="preset-btn selected" data-min="25" data-sec="0">25 min</button>
+        <button type="button" class="preset-btn" data-min="45" data-sec="0">45 min</button>
+        <button type="button" class="preset-btn" data-min="50" data-sec="0">50 min</button>
+        <button type="button" class="preset-btn" data-min="60" data-sec="0">60 min</button>
+        <button type="button" class="preset-btn" data-min="0" data-sec="15">15 sec (Test)</button>
+      </div>
+
+      <div class="custom-time-inputs">
+        <div class="field-box" style="margin-bottom:0;">
+          <label for="input-minutes">Minutes</label>
+          <input type="number" id="input-minutes" min="0" max="999" value="25" />
+        </div>
+        <div class="field-box" style="margin-bottom:0;">
+          <label for="input-seconds">Seconds</label>
+          <input type="number" id="input-seconds" min="0" max="59" value="0" />
+        </div>
+      </div>
+
+      <div class="field-box" style="margin-top:12px;">
+        <label for="setup-music-select">Select Music (01 – 30)</label>
+        <select id="setup-music-select"></select>
+      </div>
+
+      <button type="button" class="primary-action-btn" id="btn-apply-time">Apply</button>
+    </div>
+  </div>
+
+  <!-- 2. Confirmation Popup (OK / No) for Feedback & Customize -->
+  <div class="modal-backdrop top-layer" id="confirm-prompt-modal">
+    <div class="modal-card confirm-card">
+      <h3 class="modal-title" style="font-size:1.15rem; margin-bottom:10px;">Notice</h3>
+      <p class="confirm-message" id="confirm-prompt-text"></p>
+      <div class="confirm-btns-row">
+        <button type="button" class="confirm-btn ok-btn" id="confirm-ok-btn">OK</button>
+        <button type="button" class="confirm-btn no-btn" id="confirm-no-btn">No</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Session Logs Modal -->
+  <div class="modal-backdrop top-layer" id="logs-modal">
+    <div class="modal-card wide-card">
+      <button type="button" class="modal-close" id="close-logs-modal-btn">&times;</button>
+      <h2 class="modal-title">Focus Points &amp; Session Log</h2>
+
+      <div class="log-summary-bar" id="log-summary-bar">
+        <span>Total Points: 0</span>
+        <span>Completed: 0</span>
+        <span>Focused: 0m</span>
+      </div>
+
+      <div class="log-list" id="log-list"></div>
+
+      <button type="button" class="secondary-btn" id="clear-logs-btn">Clear Log History</button>
+      <button type="button" class="primary-action-btn" style="margin-top:9px;" id="done-logs-btn">Close</button>
+    </div>
+  </div>
+
+  <!-- 4. Customize Window -->
+  <div class="modal-backdrop top-layer" id="customize-window-modal">
+    <div class="modal-card wide-card">
+      <h2 class="modal-title">Customize Theme &amp; Neon</h2>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Neon Light Palette</span>
+        <div class="swatch-row" id="neon-swatch-row">
+          <button type="button" class="swatch-pill" data-neon="cyanMint"><span class="color-dot" style="background:#00f3ff;"></span>Cyan Mint</button>
+          <button type="button" class="swatch-pill" data-neon="bloodCrimson"><span class="color-dot" style="background:#ff1e42;"></span>Crimson</button>
+          <button type="button" class="swatch-pill" data-neon="royalGold"><span class="color-dot" style="background:#ffd700;"></span>Royal Gold</button>
+          <button type="button" class="swatch-pill" data-neon="mysticViolet"><span class="color-dot" style="background:#c84bff;"></span>Violet</button>
+          <button type="button" class="swatch-pill" data-neon="emeraldMist"><span class="color-dot" style="background:#00ff88;"></span>Emerald</button>
+          <button type="button" class="swatch-pill" data-neon="sunsetCoral"><span class="color-dot" style="background:#ff5e7e;"></span>Sunset Coral</button>
+          <button type="button" class="swatch-pill" data-neon="arcticIce"><span class="color-dot" style="background:#7ce8ff;"></span>Arctic Ice</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Background Color Tone</span>
+        <div class="swatch-row" id="bg-swatch-row">
+          <button type="button" class="swatch-pill" data-bg="deepPool">Deep Pool</button>
+          <button type="button" class="swatch-pill" data-bg="obsidianVoid">Obsidian</button>
+          <button type="button" class="swatch-pill" data-bg="mistwoodForest">Mistwood</button>
+          <button type="button" class="swatch-pill" data-bg="crimsonShadow">Shadow</button>
+          <button type="button" class="swatch-pill" data-bg="starlightIndigo">Indigo</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Ambient Animation</span>
+        <div class="swatch-row" id="anim-swatch-row">
+          <button type="button" class="swatch-pill" data-anim="stars">Stars</button>
+          <button type="button" class="swatch-pill" data-anim="fireflies">Fireflies</button>
+          <button type="button" class="swatch-pill" data-anim="snow">Mist Snow</button>
+          <button type="button" class="swatch-pill" data-anim="embers">Embers</button>
+          <button type="button" class="swatch-pill" data-anim="orbs">Floating Orbs</button>
+          <button type="button" class="swatch-pill" data-anim="off">Off</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Stage &amp; Frame Style</span>
+        <div class="swatch-row" id="layout-swatch-row">
+          <button type="button" class="swatch-pill" data-layout="rounded">Rounded</button>
+          <button type="button" class="swatch-pill" data-layout="orb">Soft Orb</button>
+          <button type="button" class="swatch-pill" data-layout="sharp">Sharp</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Neon Glow Intensity (<span id="glow-val-label">100%</span>)</span>
+        <div class="range-row">
+          <input type="range" id="custom-glow-range" min="25" max="160" value="100" />
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Particle Density (<span id="density-val-label">135</span>)</span>
+        <div class="range-row">
+          <input type="range" id="custom-density-range" min="20" max="240" value="135" />
+        </div>
+      </div>
+
+      <button type="button" class="primary-action-btn" id="save-customize-btn">Apply &amp; Save</button>
+      <button type="button" class="secondary-btn" id="reset-customize-btn">Reset Default</button>
+      <button type="button" class="secondary-btn" id="close-customize-btn">Close</button>
+    </div>
+  </div>
+
+  <!-- 5. Audio Controller Modal (Matching index.html) -->
+  <div class="modal-backdrop top-layer" id="modal-audio">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="close-audio-modal-btn">&times;</button>
+      <h2 class="modal-title">Background Audio &amp; SFX</h2>
+
+      <div class="audio-controls-top">
+        <button type="button" class="audio-ctrl-btn" id="btn-mute">Mute</button>
+        <button type="button" class="audio-ctrl-btn active" id="btn-rotate">Rotate: ON</button>
+      </div>
+
+      <!-- Independent Music Volume Slider -->
+      <div class="volume-box">
+        <span class="volume-label">🎵 Music</span>
+        <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="80" />
+        <span class="volume-val" id="volume-val">80%</span>
+      </div>
+
+      <!-- Independent Sound Effects Volume Slider -->
+      <div class="volume-box">
+        <span class="volume-label">🌿 SFX</span>
+        <input type="range" id="sfx-volume-slider" class="volume-slider" min="0" max="100" value="75" />
+        <span class="volume-val" id="sfx-volume-val">75%</span>
+      </div>
+
+      <!-- Looping Sound Effects (Repeats single track continuously) -->
+      <div class="sfx-section">
+        <div class="sfx-heading">Sound Effects (Loop Single Track)</div>
+        <div class="sfx-grid" id="sfx-grid"></div>
+      </div>
+
+      <div class="track-list" id="track-list"></div>
+      <button type="button" class="secondary-btn" id="stop-audio-btn">Stop Audio</button>
+    </div>
+  </div>
+
+  <!-- 6. About Modal -->
+  <div class="modal-backdrop top-layer" id="about-modal">
+    <div class="modal-card">
+      <h2 class="modal-title">About LUMEN</h2>
+      <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 18px;">
+        LUMEN is a calm focus timer with atmospheric mist, a single 4:3 scene per session, focus points rewards, session logging, 30 ambient music tracks, looping sound effects, and a full reveal once your timer reaches 00:00.
+      </p>
+      <button type="button" class="primary-action-btn" id="close-about-btn">Close</button>
+    </div>
+  </div>
+
+  <!-- Hidden Audio Elements -->
+  <audio id="bg-audio" preload="auto"></audio>
+  <audio id="sfx-audio" preload="auto" loop></audio>
+
+  <!-- Toast Message -->
+  <div id="toast">
+    <span id="toast-msg"></span>
+    <a href="shop.html" id="toast-shop-link" style="display:none;">Shop</a>
+  </div>
+
+  <script>
+    /* =========================================
+       1. LOAD & APPLY SAVED CUSTOM THEME
+    ========================================= */
+    const NEON_THEMES = {
+      cyanMint: { cyan: '#00f3ff', cyanRgb: '0, 243, 255', mint: '#00ffa3', mintRgb: '0, 255, 163', purple: '#b537f2', purpleRgb: '181, 55, 242' },
+      bloodCrimson: { cyan: '#ff1e42', cyanRgb: '255, 30, 66', mint: '#ff9500', mintRgb: '255, 149, 0', purple: '#a80028', purpleRgb: '168, 0, 40' },
+      royalGold: { cyan: '#ffd700', cyanRgb: '255, 215, 0', mint: '#ff9d00', mintRgb: '255, 157, 0', purple: '#ff6a00', purpleRgb: '255, 106, 0' },
+      mysticViolet: { cyan: '#c84bff', cyanRgb: '200, 75, 255', mint: '#00d4ff', mintRgb: '0, 212, 255', purple: '#7928ca', purpleRgb: '121, 40, 202' },
+      emeraldMist: { cyan: '#00ff88', cyanRgb: '0, 255, 136', mint: '#8cffda', mintRgb: '140, 255, 218', purple: '#00a86b', purpleRgb: '0, 168, 107' },
+      sunsetCoral: { cyan: '#ff5e7e', cyanRgb: '255, 94, 126', mint: '#ffbe0b', mintRgb: '255, 190, 11', purple: '#fb5607', purpleRgb: '251, 86, 7' },
+      arcticIce: { cyan: '#7ce8ff', cyanRgb: '124, 232, 255', mint: '#c4fff9', mintRgb: '196, 255, 249', purple: '#5c7cfa', purpleRgb: '92, 124, 250' }
+    };
+
+    const BG_THEMES = {
+      deepPool: { top: '#0b1630', deep: '#040711' },
+      obsidianVoid: { top: '#0d0f14', deep: '#020204' },
+      mistwoodForest: { top: '#08241e', deep: '#020b09' },
+      crimsonShadow: { top: '#24070e', deep: '#080103' },
+      starlightIndigo: { top: '#170d36', deep: '#050212' }
+    };
+
+    const DEFAULT_THEME = {
+      neon: 'cyanMint',
+      bg: 'deepPool',
+      anim: 'stars',
+      layout: 'rounded',
+      glow: 100,
+      density: 135
+    };
+
+    let activeTheme = { ...DEFAULT_THEME };
+    try {
+      const saved = localStorage.getItem('lumen_custom_theme_v1');
+      if (saved) activeTheme = { ...DEFAULT_THEME, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function applyThemeVars() {
+      const root = document.documentElement;
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const bg = BG_THEMES[activeTheme.bg] || BG_THEMES.deepPool;
+
+      root.style.setProperty('--neon-cyan', neon.cyan);
+      root.style.setProperty('--neon-cyan-rgb', neon.cyanRgb);
+      root.style.setProperty('--neon-mint', neon.mint);
+      root.style.setProperty('--neon-mint-rgb', neon.mintRgb);
+      root.style.setProperty('--neon-purple', neon.purple);
+      root.style.setProperty('--neon-purple-rgb', neon.purpleRgb);
+      root.style.setProperty('--bg-top', bg.top);
+      root.style.setProperty('--bg-deep', bg.deep);
+      root.style.setProperty('--glow-mult', (activeTheme.glow / 100).toFixed(2));
+
+      if (activeTheme.layout === 'orb') {
+        root.style.setProperty('--frame-radius', '40px');
+      } else if (activeTheme.layout === 'sharp') {
+        root.style.setProperty('--frame-radius', '6px');
+      } else {
+        root.style.setProperty('--frame-radius', '26px');
+      }
+    }
+
+    applyThemeVars();
+
+    /* =========================================
+       2. POINTS & SESSION LOG STORAGE ENGINE
+    ========================================= */
+    const POINTS_STORAGE_KEY = 'lumen_points_v1';
+    const LOGS_STORAGE_KEY = 'lumen_session_logs_v1';
+
+    let initialSeconds = 25 * 60;
+    let remainingSeconds = 25 * 60;
+    let totalPoints = 0;
+    let sessionLogs = [];
+    let currentSessionLoggedStart = false;
+    let currentSessionAwarded = false;
+
+    try {
+      totalPoints = Math.max(0, parseInt(localStorage.getItem(POINTS_STORAGE_KEY) || '0', 10) || 0);
+    } catch (e) {}
+
+    try {
+      const parsedLogs = JSON.parse(localStorage.getItem(LOGS_STORAGE_KEY) || '[]');
+      if (Array.isArray(parsedLogs)) sessionLogs = parsedLogs;
+    } catch (e) {}
+
+    function savePoints() {
+      try {
+        localStorage.setItem(POINTS_STORAGE_KEY, String(totalPoints));
+      } catch (e) {}
+    }
+
+    function saveLogs() {
+      try {
+        localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(sessionLogs.slice(0, 100)));
+      } catch (e) {}
+    }
+
+    // 1 point for every 3 minutes
+    function calculateSessionPoints(durationSec) {
+      const mins = Math.floor(Math.max(0, durationSec) / 60);
+      return Math.floor(mins / 3);
+    }
+
+    function formatNowStamp() {
+      const now = new Date();
+      return now.toLocaleString([], {
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function addSessionLog(entry) {
+      sessionLogs.unshift({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        timeLabel: formatNowStamp(),
+        ...entry
+      });
+      if (sessionLogs.length > 100) sessionLogs.length = 100;
+      saveLogs();
+    }
+
+    function updatePointsUI() {
+      const pill = document.getElementById('top-points-display');
+      if (pill) pill.textContent = `✦ ${totalPoints} Pts`;
+      const rewardTag = document.getElementById('reward-preview-tag');
+      if (rewardTag) {
+        rewardTag.textContent = `Reward: +${calculateSessionPoints(initialSeconds)} Pts`;
+      }
+    }
+
+    function renderSessionLogsModal() {
+      const listEl = document.getElementById('log-list');
+      const summaryEl = document.getElementById('log-summary-bar');
+
+      const completedCount = sessionLogs.filter(x => x.status === 'Completed').length;
+      const focusedMinutes = sessionLogs
+        .filter(x => x.status === 'Completed')
+        .reduce((acc, item) => acc + Math.max(0, Math.round((item.durationSec || 0) / 60)), 0);
+
+      summaryEl.innerHTML = `
+        <span>Total Points: ${totalPoints}</span>
+        <span>Completed: ${completedCount}</span>
+        <span>Focused: ${focusedMinutes}m</span>
+      `;
+
+      if (!sessionLogs.length) {
+        listEl.innerHTML = `<div class="log-entry"><span class="log-entry-sub">No focus sessions logged yet. Start a timer to record your sessions.</span></div>`;
+        return;
+      }
+
+      listEl.innerHTML = sessionLogs.map(item => {
+        const isDone = item.status === 'Completed';
+        return `
+          <div class="log-entry ${isDone ? 'completed' : ''}">
+            <div>
+              <div class="log-entry-title">${item.status} • ${item.durationText}</div>
+              <div class="log-entry-sub">${item.timeLabel} • ${item.trackName || 'No Audio'}</div>
+            </div>
+            <div class="log-pts-badge">${isDone ? `+${item.points || 0} Pts` : '0 Pts'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================
+       3. CUSTOM BACKGROUND ANIMATION PARTICLES
+    ========================================= */
+    const customCanvas = document.getElementById('custom-canvas');
+    const cCtx = customCanvas.getContext('2d');
+    let customParticles = [];
+
+    function initCustomParticles() {
+      customCanvas.width = window.innerWidth;
+      customCanvas.height = window.innerHeight;
+      if (activeTheme.anim === 'off') {
+        customParticles = [];
+        cCtx.clearRect(0, 0, customCanvas.width, customCanvas.height);
+        return;
+      }
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const count = Math.min(240, activeTheme.density || 135);
+
+      customParticles = Array.from({ length: count }, () => {
+        const isOrb = activeTheme.anim === 'orbs';
+        return {
+          x: Math.random() * customCanvas.width,
+          y: Math.random() * customCanvas.height,
+          r: isOrb ? (Math.random() * 5 + 2.5) : (Math.random() * 2 + 0.5),
+          alpha: Math.random() * 0.75 + 0.15,
+          speed: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+          vx: activeTheme.anim === 'snow' || activeTheme.anim === 'fireflies' || isOrb ? (Math.random() - 0.5) * 0.5 : 0,
+          vy: activeTheme.anim === 'embers' ? -(Math.random() * 1 + 0.3) : (activeTheme.anim === 'snow' ? Math.random() * 0.7 + 0.25 : -(Math.random() * 0.15 + 0.03)),
+          color: Math.random() < 0.35 ? neon.cyan : (Math.random() < 0.3 ? neon.mint : '#ffffff'),
+          glow: activeTheme.anim === 'fireflies' || activeTheme.anim === 'embers' || isOrb
+        };
+      });
+    }
+
+    function loopCustomParticles() {
+      cCtx.clearRect(0, 0, customCanvas.width, customCanvas.height);
+      if (activeTheme.anim !== 'off') {
+        for (const p of customParticles) {
+          p.alpha += p.speed;
+          if (p.alpha >= 1 || p.alpha <= 0.12) p.speed *= -1;
+          p.x = (p.x + p.vx + customCanvas.width) % customCanvas.width;
+          p.y = (p.y + p.vy + customCanvas.height) % customCanvas.height;
+          cCtx.beginPath();
+          cCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          cCtx.fillStyle = p.color;
+          cCtx.globalAlpha = Math.max(0.1, Math.min(1, p.alpha));
+          if (p.glow) {
+            cCtx.shadowBlur = 10;
+            cCtx.shadowColor = p.color;
+          } else {
+            cCtx.shadowBlur = 0;
+          }
+          cCtx.fill();
+        }
+        cCtx.shadowBlur = 0;
+        cCtx.globalAlpha = 1;
+      }
+      requestAnimationFrame(loopCustomParticles);
+    }
+
+    initCustomParticles();
+    loopCustomParticles();
+
+    /* =========================================
+       4. SINGLE 4:3 BACKGROUND IMAGE LOCKED PER TIME SESSION (1.jpg - 75.jpg)
+    ========================================= */
+    const bgStage = document.getElementById('bg-4x3-stage');
+    const bgAmbient = document.getElementById('bg-ambient-fill');
+    const totalBgImages = 75;
+    const bgImageElements = [];
+    let sessionBgIndex = Math.floor(Math.random() * totalBgImages);
+
+    for (let i = 1; i <= totalBgImages; i++) {
+      const img = document.createElement('img');
+      img.src = `images/${i}.jpg`;
+      img.alt = `LUMEN Sanctuary Scene ${i}`;
+      img.loading = 'lazy';
+      bgStage.appendChild(img);
+      bgImageElements.push(img);
+    }
+
+    function setSessionBackgroundImage(idx) {
+      sessionBgIndex = ((idx % totalBgImages) + totalBgImages) % totalBgImages;
+      const targetEl = bgImageElements[sessionBgIndex];
+      if (targetEl && targetEl.loading === 'lazy') {
+        targetEl.loading = 'eager';
+      }
+      bgImageElements.forEach((el, i) => {
+        el.classList.toggle('active', i === sessionBgIndex);
+      });
+      bgAmbient.style.backgroundImage = `url('images/${sessionBgIndex + 1}.jpg')`;
+    }
+
+    function pickNewSessionImage() {
+      let nextIdx = Math.floor(Math.random() * totalBgImages);
+      if (nextIdx === sessionBgIndex) {
+        nextIdx = (sessionBgIndex + 1) % totalBgImages;
+      }
+      setSessionBackgroundImage(nextIdx);
+    }
+
+    setSessionBackgroundImage(sessionBgIndex);
+
+    /* =========================================
+       5. AUDIO CONTROLLER (MATCHING INDEX.HTML: h1.mp3 - h30.mp3 & s1.mp3 - s5.mp3)
+    ========================================= */
+    const trackNames = [
+      "Mist Drift",
+      "Starlight Pulse",
+      "Deep Echo",
+      "Quiet Horizon",
+      "Night Glow",
+      "Soft Current",
+      "Silver Canopy",
+      "Stillness Wave",
+      "Dawn Whisper",
+      "Lumen Tide",
+      "Emerald Hollow",
+      "Velvet Dusk",
+      "Celestial Rain",
+      "Amber Lantern",
+      "Frostpine Breeze",
+      "Moonlit Brook",
+      "Echoing Stone",
+      "Crystal Dew",
+      "Shadowed Fern",
+      "Astral Drift",
+      "Silent Reverie",
+      "Golden Moss",
+      "Midnight Ripple",
+      "Distant Chime",
+      "Foggy Ridge",
+      "Aurora Veil",
+      "Quiet Pulse",
+      "Ancient Root",
+      "Starfall Calm",
+      "Eternal Sanctuary"
+    ];
+
+    const tracks = trackNames.map((title, i) => ({
+      index: i,
+      id: i + 1,
+      count: String(i + 1).padStart(2, '0'),
+      title: title.trim(),
+      file: `audio/h${i + 1}.mp3`
+    }));
+
+    const SOUND_EFFECT_ITEMS = [
+      { id: 'audio/s1.mp3', label: 'Wind Chime' },
+      { id: 'audio/s2.mp3', label: 'Singing Bowl' },
+      { id: 'audio/s3.mp3', label: 'Soft Rain' },
+      { id: 'audio/s4.mp3', label: 'Forest Canopy' },
+      { id: 'audio/s5.mp3', label: 'Beach Sound' }
+    ];
+
+    let unlockedSounds = [];
+    try {
+      const savedUnlocked = JSON.parse(localStorage.getItem('lumen_unlocked_sounds_v1') || '[]');
+      if (Array.isArray(savedUnlocked)) unlockedSounds = savedUnlocked;
+    } catch (e) {}
+
+    const dotsBtn = document.getElementById('btn-dots-menu');
+    const bgAudio = document.getElementById('bg-audio');
+    const sfxAudio = document.getElementById('sfx-audio');
+    const setupMusicSelect = document.getElementById('setup-music-select');
+    const trackListEl = document.getElementById('track-list');
+    const sfxGridEl = document.getElementById('sfx-grid');
+    const muteBtn = document.getElementById('btn-mute');
+    const rotateBtn = document.getElementById('btn-rotate');
+    const volumeSlider = document.getElementById('volume-slider');
+    const volumeVal = document.getElementById('volume-val');
+    const sfxVolumeSlider = document.getElementById('sfx-volume-slider');
+    const sfxVolumeVal = document.getElementById('sfx-volume-val');
+    const musicTagEl = document.getElementById('music-status-tag');
+    const audioModal = document.getElementById('modal-audio');
+
+    let currentAudioId = 0;
+    let currentTrackIndex = 0;
+    let isRotateMode = true;
+    let isPlaying = false;
+    let savedVolume = 0.8;
+    let activeSfxId = null;
+
+    bgAudio.volume = savedVolume;
+    sfxAudio.volume = Number(sfxVolumeSlider.value) / 100;
+    sfxAudio.loop = true;
+
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '0';
+    noneOpt.textContent = 'No Audio';
+    setupMusicSelect.appendChild(noneOpt);
+
+    tracks.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = String(t.id);
+      opt.textContent = `${t.count} • ${t.title}`;
+      setupMusicSelect.appendChild(opt);
+    });
+
+    function getActiveTrackLabel() {
+      return currentAudioId > 0
+        ? `${tracks[currentTrackIndex].count} • ${tracks[currentTrackIndex].title}`
+        : 'No Audio';
+    }
+
+    function syncVolumeUI() {
+      const pct = bgAudio.muted ? 0 : Math.round(bgAudio.volume * 100);
+      volumeSlider.value = pct;
+      volumeVal.textContent = `${pct}%`;
+      sfxVolumeVal.textContent = `${sfxVolumeSlider.value}%`;
+      const trackLabel = isPlaying && currentAudioId > 0
+        ? `${tracks[currentTrackIndex].count} ${tracks[currentTrackIndex].title}`
+        : 'Music: Off';
+      musicTagEl.textContent = `${trackLabel} • Vol ${pct}%`;
+    }
+
+    function updateAudioLabels() {
+      const isMutedNow = bgAudio.muted || bgAudio.volume === 0;
+      muteBtn.textContent = isMutedNow ? 'Unmute' : 'Mute';
+      muteBtn.classList.toggle('muted', isMutedNow);
+
+      rotateBtn.textContent = isRotateMode ? 'Rotate: ON' : 'Rotate: OFF';
+      rotateBtn.classList.toggle('active', isRotateMode);
+
+      dotsBtn.classList.toggle('audio-playing', isPlaying && !isMutedNow);
+    }
+
+    volumeSlider.addEventListener('input', () => {
+      const pct = Number(volumeSlider.value);
+      bgAudio.volume = pct / 100;
+      if (pct > 0) {
+        savedVolume = pct / 100;
+        bgAudio.muted = false;
+      } else {
+        bgAudio.muted = true;
+      }
+      volumeVal.textContent = `${pct}%`;
+      syncVolumeUI();
+      updateAudioLabels();
+    });
+
+    sfxVolumeSlider.addEventListener('input', () => {
+      const pct = Number(sfxVolumeSlider.value);
+      sfxAudio.volume = pct / 100;
+      sfxVolumeVal.textContent = `${pct}%`;
+    });
+
+    function renderSfxButtons() {
+      sfxGridEl.innerHTML = '';
+      SOUND_EFFECT_ITEMS.forEach(item => {
+        const unlocked = unlockedSounds.includes(item.id);
+        const playing = activeSfxId === item.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sfx-chip-btn ${unlocked ? '' : 'locked'} ${playing ? 'playing' : ''}`;
+        btn.innerHTML = `<span>${item.label}</span><span>${unlocked ? (playing ? '⏹' : '▶') : '🔒'}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (!unlocked) {
+            showToast(`"${item.label}" is locked! Get it in the Shop.`, true);
+            return;
+          }
+          if (activeSfxId === item.id) {
+            sfxAudio.pause();
+            activeSfxId = null;
+          } else {
+            activeSfxId = item.id;
+            sfxAudio.src = item.id;
+            sfxAudio.loop = true;
+            sfxAudio.play().catch(() => {});
+          }
+          renderSfxButtons();
+        });
+
+        sfxGridEl.appendChild(btn);
+      });
+    }
+
+    function renderTrackList() {
+      trackListEl.innerHTML = '';
+      tracks.forEach((t, idx) => {
+        const item = document.createElement('div');
+        const active = isPlaying && currentTrackIndex === idx;
+        item.className = 'track-item' + (active ? ' playing' : '');
+        item.innerHTML = `
+          <span><span class="track-count">${t.count}</span>${t.title}</span>
+          <span>${active ? '●' : '▶'}</span>
+        `;
+        item.addEventListener('click', () => playTrack(idx, true));
+        trackListEl.appendChild(item);
+      });
+    }
+
+    function stopAudioFile() {
+      currentAudioId = 0;
+      isPlaying = false;
+      setupMusicSelect.value = '0';
+      bgAudio.pause();
+      bgAudio.removeAttribute('src');
+      bgAudio.load();
+      renderTrackList();
+      syncVolumeUI();
+      updateAudioLabels();
+    }
+
+    function playTrack(idx, notifyToast = false) {
+      if (idx < 0 || idx >= tracks.length) return;
+      currentTrackIndex = idx;
+      currentAudioId = tracks[idx].id;
+      setupMusicSelect.value = String(currentAudioId);
+
+      bgAudio.onerror = () => {
+        if (notifyToast) showToast(`Missing file: ${tracks[idx].file}`);
+      };
+
+      bgAudio.src = tracks[idx].file;
+      bgAudio.load();
+      bgAudio.currentTime = 0;
+      bgAudio.play().then(() => {
+        isPlaying = true;
+        renderTrackList();
+        syncVolumeUI();
+        updateAudioLabels();
+        if (notifyToast) {
+          showToast(`Playing ${tracks[idx].count} • ${tracks[idx].title}`);
+        }
+      }).catch(() => {
+        renderTrackList();
+        syncVolumeUI();
+        updateAudioLabels();
+      });
+    }
+
+    function playAudioFile(trackId, notifyToast = false) {
+      const numId = parseInt(trackId, 10) || 0;
+      if (numId === 0) {
+        stopAudioFile();
+        return;
+      }
+      playTrack(numId - 1, notifyToast);
+    }
+
+    bgAudio.addEventListener('ended', () => {
+      if (isRotateMode) {
+        const nextIdx = (currentTrackIndex + 1) % tracks.length;
+        playTrack(nextIdx, false);
+      } else {
+        bgAudio.currentTime = 0;
+        bgAudio.play().catch(() => {});
+      }
+    });
+
+    muteBtn.addEventListener('click', () => {
+      if (!bgAudio.muted && bgAudio.volume > 0) {
+        savedVolume = bgAudio.volume;
+        bgAudio.muted = true;
+      } else {
+        bgAudio.muted = false;
+        bgAudio.volume = savedVolume > 0 ? savedVolume : 0.8;
+      }
+      syncVolumeUI();
+      updateAudioLabels();
+    });
+
+    rotateBtn.addEventListener('click', () => {
+      isRotateMode = !isRotateMode;
+      updateAudioLabels();
+    });
+
+    document.getElementById('nav-audio-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      syncVolumeUI();
+      updateAudioLabels();
+      renderSfxButtons();
+      renderTrackList();
+      audioModal.classList.add('open');
+    });
+
+    document.getElementById('stop-audio-btn').addEventListener('click', () => {
+      stopAudioFile();
+      sfxAudio.pause();
+      activeSfxId = null;
+      renderSfxButtons();
+      showToast('Audio stopped');
+    });
+
+    document.getElementById('close-audio-modal-btn').addEventListener('click', () => {
+      audioModal.classList.remove('open');
+    });
+
+    audioModal.addEventListener('click', (e) => {
+      if (e.target === audioModal) {
+        audioModal.classList.remove('open');
+      }
+    });
+
+    syncVolumeUI();
+    updateAudioLabels();
+    renderTrackList();
+    renderSfxButtons();
+
+    /* =========================================
+       6. COLLAPSIBLE MENU, LOGS & CONFIRMATION WINDOWS (OK / NO)
+    ========================================= */
+    const navMenu = document.getElementById('collapsible-nav');
+    const mistOverlay = document.getElementById('mist-overlay');
+
+    dotsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      navMenu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!navMenu.contains(e.target) && e.target !== dotsBtn) {
+        navMenu.classList.remove('open');
+      }
+    });
+
+    let toastTimer;
+    function showToast(msg, showShopLink = false) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-shop-link').style.display = showShopLink ? 'inline' : 'none';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Session Logs Modal
+    const logsModal = document.getElementById('logs-modal');
+    function openLogsModal() {
+      navMenu.classList.remove('open');
+      renderSessionLogsModal();
+      logsModal.classList.add('open');
+    }
+
+    document.getElementById('nav-logs-btn').addEventListener('click', openLogsModal);
+    document.getElementById('end-view-logs-btn').addEventListener('click', openLogsModal);
+    document.getElementById('close-logs-modal-btn').addEventListener('click', () => {
+      logsModal.classList.remove('open');
+    });
+    document.getElementById('done-logs-btn').addEventListener('click', () => {
+      logsModal.classList.remove('open');
+    });
+    document.getElementById('clear-logs-btn').addEventListener('click', () => {
+      sessionLogs = [];
+      saveLogs();
+      renderSessionLogsModal();
+      showToast('Session logs cleared');
+    });
+
+    // About Modal
+    const aboutModal = document.getElementById('about-modal');
+    document.getElementById('nav-about-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      aboutModal.classList.add('open');
+    });
+    document.getElementById('close-about-btn').addEventListener('click', () => {
+      aboutModal.classList.remove('open');
+    });
+
+    // Share Button
+    document.getElementById('nav-share-btn').addEventListener('click', async () => {
+      navMenu.classList.remove('open');
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'LUMEN — Study Timer', url: window.location.href });
+          showToast('Shared');
+          return;
+        } catch (e) {}
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(window.location.href).catch(() => {});
+      }
+      showToast('Link copied');
+    });
+
+    // Confirmation Prompt Modal for Feedback & Customize
+    const confirmModal = document.getElementById('confirm-prompt-modal');
+    const confirmTextEl = document.getElementById('confirm-prompt-text');
+    const customizeModal = document.getElementById('customize-window-modal');
+
+    const FEEDBACK_MSG = 'Since the timer is currently running, please go to the home page without interrupting it and submit your feedback.';
+    const CUSTOMIZE_MSG = 'Since the timer is currently running, please go to the home page without interrupting it and customize the page as you prefer.';
+    const FEEDBACK_FORM_URL = 'https://forms.gle/szoaYVybZjb8mFTv8';
+
+    let activePromptMode = null;
+
+    function openPromptModal(mode) {
+      activePromptMode = mode;
+      confirmTextEl.textContent = mode === 'feedback' ? FEEDBACK_MSG : CUSTOMIZE_MSG;
+      confirmModal.classList.add('open');
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      activePromptMode = null;
+      confirmModal.classList.remove('open');
+    });
+
+    document.getElementById('confirm-no-btn').addEventListener('click', () => {
+      const mode = activePromptMode;
+      activePromptMode = null;
+      confirmModal.classList.remove('open');
+
+      if (mode === 'feedback') {
+        window.open(FEEDBACK_FORM_URL, '_blank', 'noopener,noreferrer');
+      } else if (mode === 'customize') {
+        syncCustomizeModalUI();
+        customizeModal.classList.add('open');
+      }
+    });
+
+    document.getElementById('nav-feedback-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      openPromptModal('feedback');
+    });
+
+    document.getElementById('nav-customize-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      openPromptModal('customize');
+    });
+
+    /* =========================================
+       7. CUSTOMIZE WINDOW LOGIC
+    ========================================= */
+    const glowRange = document.getElementById('custom-glow-range');
+    const glowLabel = document.getElementById('glow-val-label');
+    const densityRange = document.getElementById('custom-density-range');
+    const densityLabel = document.getElementById('density-val-label');
+
+    function syncCustomizeModalUI() {
+      document.querySelectorAll('#neon-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.neon === activeTheme.neon);
+      });
+      document.querySelectorAll('#bg-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.bg === activeTheme.bg);
+      });
+      document.querySelectorAll('#anim-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.anim === activeTheme.anim);
+      });
+      document.querySelectorAll('#layout-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.layout === activeTheme.layout);
+      });
+      glowRange.value = activeTheme.glow || 100;
+      glowLabel.textContent = `${glowRange.value}%`;
+      densityRange.value = activeTheme.density || 135;
+      densityLabel.textContent = `${densityRange.value}`;
+    }
+
+    document.querySelectorAll('#neon-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.neon = pill.dataset.neon;
+        applyThemeVars();
+        initCustomParticles();
+        syncCustomizeModalUI();
+      });
+    });
+
+    document.querySelectorAll('#bg-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.bg = pill.dataset.bg;
+        applyThemeVars();
+        syncCustomizeModalUI();
+      });
+    });
+
+    document.querySelectorAll('#anim-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.anim = pill.dataset.anim;
+        initCustomParticles();
+        syncCustomizeModalUI();
+      });
+    });
+
+    document.querySelectorAll('#layout-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.layout = pill.dataset.layout;
+        applyThemeVars();
+        syncCustomizeModalUI();
+      });
+    });
+
+    glowRange.addEventListener('input', () => {
+      activeTheme.glow = parseInt(glowRange.value, 10) || 100;
+      glowLabel.textContent = `${activeTheme.glow}%`;
+      applyThemeVars();
+    });
+
+    densityRange.addEventListener('input', () => {
+      activeTheme.density = parseInt(densityRange.value, 10) || 135;
+      densityLabel.textContent = `${densityRange.value}`;
+      initCustomParticles();
+    });
+
+    document.getElementById('save-customize-btn').addEventListener('click', () => {
+      try {
+        localStorage.setItem('lumen_custom_theme_v1', JSON.stringify(activeTheme));
+      } catch (e) {}
+      applyThemeVars();
+      initCustomParticles();
+      customizeModal.classList.remove('open');
+      showToast('Theme applied & saved');
+    });
+
+    document.getElementById('reset-customize-btn').addEventListener('click', () => {
+      activeTheme = { ...DEFAULT_THEME };
+      try {
+        localStorage.setItem('lumen_custom_theme_v1', JSON.stringify(activeTheme));
+      } catch (e) {}
+      applyThemeVars();
+      initCustomParticles();
+      syncCustomizeModalUI();
+      showToast('Default theme restored');
+    });
+
+    document.getElementById('close-customize-btn').addEventListener('click', () => {
+      customizeModal.classList.remove('open');
+    });
+
+    /* =========================================
+       8. MOTIVATIONS & TIME SETUP MODAL
+    ========================================= */
+    const motivations = [
+      '"One quiet hour builds unshakable focus."',
+      '"Slow, steady depth beats rushed distraction."',
+      '"Every focused minute shapes your future self."',
+      '"Calm mind. Clear vision. Deep work."',
+      '"Protect your stillness; let your work speak."'
+    ];
+
+    const setupModal = document.getElementById('setup-modal');
+    const minInput = document.getElementById('input-minutes');
+    const secInput = document.getElementById('input-seconds');
+    const liveQuoteEl = document.getElementById('live-motivation');
+    const modalQuoteEl = document.getElementById('modal-motivation');
+
+    const pickedQuote = motivations[Math.floor(Math.random() * motivations.length)];
+    modalQuoteEl.textContent = pickedQuote;
+    liveQuoteEl.textContent = pickedQuote;
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        minInput.value = btn.dataset.min;
+        secInput.value = btn.dataset.sec;
+      });
+    });
+
+    function openTimeModal() {
+      pauseTimer();
+      const q = motivations[Math.floor(Math.random() * motivations.length)];
+      modalQuoteEl.textContent = q;
+      setupMusicSelect.value = String(currentAudioId);
+      setupModal.classList.add('open');
+    }
+
+    document.getElementById('btn-pick-time').addEventListener('click', openTimeModal);
+    document.getElementById('close-setup-modal-btn').addEventListener('click', () => {
+      setupModal.classList.remove('open');
+    });
+
+    /* =========================================
+       9. SCREEN-OFF SAFE TIMESTAMP TIMER ENGINE:
+          - Uses targetEndTime (Date.now()) so screen off / background tab NEVER stops or loses time
+          - Optional Screen Wake Lock when visible & running
+          - Hidden before starting (dense mist veil)
+          - Faintly visible past halfway
+          - Fully visible ONLY when remainingSeconds === 0 (00:00)
+          - Awards 1 point per 3 minutes & logs completed/restarted sessions
+    ========================================= */
+    const timerDisplay = document.getElementById('timer-display');
+    const statusPill = document.getElementById('session-status');
+    const playPauseBtn = document.getElementById('btn-play-pause');
+    const centerStage = document.getElementById('timer-center-stage');
+
+    let hasStartedSession = false;
+    let isRunning = false;
+    let targetEndTime = null;
+    let timerInterval = null;
+    let sessionFontIndex = 0;
+    const totalFonts = 5;
+    let wakeLockSentinel = null;
+
+    async function requestWakeLockIfNeeded() {
+      if (!isRunning || document.hidden) return;
+      if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        try {
+          if (!wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+            });
+          }
+        } catch (e) {}
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try {
+          await wakeLockSentinel.release();
+        } catch (e) {}
+        wakeLockSentinel = null;
+      }
+    }
+
+    function formatClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function assignSessionFont() {
+      for (let i = 0; i < totalFonts; i++) {
+        timerDisplay.classList.remove(`font-style-${i}`);
+      }
+      let next = Math.floor(Math.random() * totalFonts);
+      if (next === sessionFontIndex) next = (sessionFontIndex + 1) % totalFonts;
+      sessionFontIndex = next;
+      timerDisplay.classList.add(`font-style-${sessionFontIndex}`);
+    }
+
+    function updateMistByState() {
+      const root = document.documentElement;
+
+      if (remainingSeconds <= 0) {
+        root.style.setProperty('--mist-opacity', '0');
+        root.style.setProperty('--mist-blur', '0px');
+        root.style.setProperty('--mist-base-alpha', '0');
+        mistOverlay.classList.add('cleared');
+        return 'Image Revealed';
+      }
+
+      mistOverlay.classList.remove('cleared');
+
+      const elapsed = Math.max(0, initialSeconds - remainingSeconds);
+      const progress = initialSeconds > 0 ? elapsed / initialSeconds : 0;
+
+      if (!hasStartedSession || progress < 0.5) {
+        root.style.setProperty('--mist-opacity', '1');
+        root.style.setProperty('--mist-blur', '36px');
+        root.style.setProperty('--mist-base-alpha', '0.995');
+        return 'Dense Mist';
+      }
+
+      const secondHalfRatio = Math.min(1, (progress - 0.5) / 0.5);
+      const opacityVal = (0.64 - secondHalfRatio * 0.22).toFixed(2);
+      const blurVal = Math.round(14 - secondHalfRatio * 8);
+      const alphaVal = (0.68 - secondHalfRatio * 0.22).toFixed(2);
+      root.style.setProperty('--mist-opacity', opacityVal);
+      root.style.setProperty('--mist-blur', `${blurVal}px`);
+      root.style.setProperty('--mist-base-alpha', alphaVal);
+      return 'Faint Glimpse';
+    }
+
+    function renderTimerUI() {
+      timerDisplay.textContent = formatClock(remainingSeconds);
+      document.title = isRunning
+        ? `${formatClock(remainingSeconds)} — LUMEN`
+        : 'LUMEN — Study Timer';
+
+      const mistState = updateMistByState();
+      updatePointsUI();
+
+      if (isRunning) {
+        statusPill.textContent = `Focusing • ${mistState}`;
+        playPauseBtn.textContent = 'Pause';
+      } else {
+        statusPill.textContent = !hasStartedSession ? 'Paused • Ready' : 'Paused';
+        playPauseBtn.textContent = !hasStartedSession ? 'Start' : 'Resume';
+      }
+    }
+
+    function syncRemainingFromTimestamp() {
+      if (!isRunning || !targetEndTime) return;
+      const msLeft = targetEndTime - Date.now();
+      const nextSec = Math.max(0, Math.ceil(msLeft / 1000));
+      remainingSeconds = nextSec;
+
+      if (remainingSeconds <= 0) {
+        remainingSeconds = 0;
+        renderTimerUI();
+        finishTimerSequence();
+      } else {
+        renderTimerUI();
+      }
+    }
+
+    function startTimer() {
+      if (remainingSeconds <= 0) {
+        remainingSeconds = initialSeconds;
+        currentSessionAwarded = false;
+      }
+      if (isRunning) return;
+
+      hasStartedSession = true;
+      isRunning = true;
+      targetEndTime = Date.now() + remainingSeconds * 1000;
+
+      if (!currentSessionLoggedStart) {
+        currentSessionLoggedStart = true;
+      }
+
+      if (currentAudioId > 0 && !isPlaying) {
+        playAudioFile(currentAudioId, false);
+      }
+
+      requestWakeLockIfNeeded();
+      renderTimerUI();
+      scheduleNextRandomFloatVideo();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(syncRemainingFromTimestamp, 250);
+    }
+
+    function pauseTimer() {
+      if (isRunning && targetEndTime) {
+        remainingSeconds = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
+      }
+      isRunning = false;
+      targetEndTime = null;
+      clearInterval(timerInterval);
+      clearTimeout(floatShowTimer);
+      clearTimeout(floatHideTimer);
+      hideFloatingVideo();
+      releaseWakeLock();
+      renderTimerUI();
+    }
+
+    function restartTimer() {
+      const elapsedSec = Math.max(0, initialSeconds - remainingSeconds);
+      if (hasStartedSession && remainingSeconds > 0 && elapsedSec >= 10) {
+        addSessionLog({
+          status: 'Restarted',
+          durationSec: elapsedSec,
+          durationText: `${formatClock(elapsedSec)} / ${formatClock(initialSeconds)}`,
+          points: 0,
+          trackName: getActiveTrackLabel()
+        });
+      }
+
+      pauseTimer();
+      remainingSeconds = initialSeconds;
+      hasStartedSession = false;
+      currentSessionLoggedStart = false;
+      currentSessionAwarded = false;
+      document.getElementById('end-dark-menu').classList.remove('open');
+      document.getElementById('end-side-video').classList.remove('show');
+      centerStage.classList.remove('hidden-stage');
+      renderTimerUI();
+    }
+
+    // Recalculate immediately when screen turns back on or tab becomes visible
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (isRunning) {
+          syncRemainingFromTimestamp();
+          requestWakeLockIfNeeded();
+          if (currentAudioId > 0 && bgAudio.paused) {
+            bgAudio.play().catch(() => {});
+          }
+          if (activeSfxId && sfxAudio.paused) {
+            sfxAudio.play().catch(() => {});
+          }
+        }
+      } else {
+        clearTimeout(floatShowTimer);
+        clearTimeout(floatHideTimer);
+        hideFloatingVideo();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (isRunning) {
+        syncRemainingFromTimestamp();
+        requestWakeLockIfNeeded();
+      }
+    });
+
+    window.addEventListener('pageshow', () => {
+      if (isRunning) {
+        syncRemainingFromTimestamp();
+      }
+    });
+
+    document.getElementById('btn-apply-time').addEventListener('click', () => {
+      const mins = Math.max(0, Math.min(999, parseInt(minInput.value, 10) || 0));
+      const secs = Math.max(0, Math.min(59, parseInt(secInput.value, 10) || 0));
+      const total = mins * 60 + secs;
+
+      if (total <= 0) {
+        showToast('Please enter a valid time greater than 0');
+        return;
+      }
+
+      initialSeconds = total;
+      remainingSeconds = total;
+      hasStartedSession = false;
+      currentSessionLoggedStart = false;
+      currentSessionAwarded = false;
+      pickNewSessionImage();
+      assignSessionFont();
+
+      const chosenAudioId = parseInt(setupMusicSelect.value, 10) || 0;
+      if (chosenAudioId > 0) {
+        playAudioFile(chosenAudioId, false);
+      } else {
+        stopAudioFile();
+      }
+
+      setupModal.classList.remove('open');
+      document.getElementById('end-dark-menu').classList.remove('open');
+      document.getElementById('end-side-video').classList.remove('show');
+      centerStage.classList.remove('hidden-stage');
+      pauseTimer();
+      renderTimerUI();
+      const label = currentAudioId > 0 ? `${tracks[currentTrackIndex].count} ${tracks[currentTrackIndex].title}` : 'No Audio';
+      showToast(`Set to ${formatClock(initialSeconds)} • ${label}`);
+    });
+
+    playPauseBtn.addEventListener('click', () => {
+      if (isRunning) pauseTimer();
+      else startTimer();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', restartTimer);
+    document.getElementById('end-restart-btn').addEventListener('click', restartTimer);
+
+    document.getElementById('btn-add-5').addEventListener('click', () => {
+      const addSec = 5 * 60;
+      remainingSeconds += addSec;
+      initialSeconds += addSec;
+      if (isRunning && targetEndTime) {
+        targetEndTime += addSec * 1000;
+      }
+      renderTimerUI();
+      showToast('+5 minutes added');
+    });
+
+    /* =========================================
+       10. RANDOM 3:4 FLOATING VIDEOS (videos/v1.mp4 & v2.mp4)
+    ========================================= */
+    const floatBox = document.getElementById('float-video-box');
+    const floatVidEl = document.getElementById('float-video-el');
+    let floatShowTimer = null;
+    let floatHideTimer = null;
+    let nextFloatSourceIndex = 0;
+    const floatSources = ['videos/v1.mp4', 'videos/v2.mp4'];
+
+    function hideFloatingVideo() {
+      floatBox.classList.remove('visible');
+      setTimeout(() => {
+        if (!floatBox.classList.contains('visible')) {
+          floatVidEl.pause();
+        }
+      }, 600);
+    }
+
+    function triggerRandomFloatVideo() {
+      if (!isRunning || document.hidden) return;
+
+      const src = floatSources[nextFloatSourceIndex % floatSources.length];
+      nextFloatSourceIndex++;
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const boxW = floatBox.offsetWidth || 160;
+      const boxH = floatBox.offsetHeight || 213;
+
+      const zones = [
+        { left: 16, top: Math.max(70, vh * 0.14) },
+        { left: Math.max(16, vw - boxW - 16), top: Math.max(70, vh * 0.16) },
+        { left: 18, top: Math.max(70, vh - boxH - 28) },
+        { left: Math.max(16, vw - boxW - 24), top: Math.max(70, vh - boxH - 32) }
+      ];
+      const chosen = zones[Math.floor(Math.random() * zones.length)];
+
+      floatBox.style.left = `${chosen.left}px`;
+      floatBox.style.top = `${chosen.top}px`;
+
+      floatVidEl.src = src;
+      floatVidEl.currentTime = 0;
+      floatVidEl.play().catch(() => {});
+      floatBox.classList.add('visible');
+
+      const visibleDuration = 4200 + Math.random() * 2500;
+      clearTimeout(floatHideTimer);
+      floatHideTimer = setTimeout(() => {
+        hideFloatingVideo();
+        scheduleNextRandomFloatVideo();
+      }, visibleDuration);
+    }
+
+    function scheduleNextRandomFloatVideo() {
+      clearTimeout(floatShowTimer);
+      if (!isRunning || document.hidden) return;
+      const delay = 4500 + Math.random() * 6500;
+      floatShowTimer = setTimeout(triggerRandomFloatVideo, delay);
+    }
+
+    /* =========================================
+       11. COMPLETION BURST + POINTS + LOG + videos/v3.mp4 + CLEAR BG AT 00:00 + 5s DARK MENU
+    ========================================= */
+    const celebCanvas = document.getElementById('celebration-canvas');
+    const celebCtx = celebCanvas.getContext('2d');
+    let sparks = [];
+    let celebAnimFrame = null;
+
+    function resizeCelebCanvas() {
+      celebCanvas.width = window.innerWidth;
+      celebCanvas.height = window.innerHeight;
+    }
+    resizeCelebCanvas();
+    window.addEventListener('resize', () => {
+      resizeCelebCanvas();
+      initCustomParticles();
+    });
+
+    function burstStarlightPowders() {
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      sparks = [];
+
+      for (let i = 0; i < 140; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 8.5 + 2.2;
+        sparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: Math.random() * 3.2 + 1.2,
+          alpha: 1,
+          decay: Math.random() * 0.015 + 0.008,
+          color: i % 3 === 0 ? neon.cyan : (i % 3 === 1 ? neon.mint : '#ffffff')
+        });
+      }
+
+      cancelAnimationFrame(celebAnimFrame);
+      function stepSparks() {
+        celebCtx.clearRect(0, 0, celebCanvas.width, celebCanvas.height);
+        sparks = sparks.filter(sp => sp.alpha > 0.02);
+
+        for (const sp of sparks) {
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vx *= 0.965;
+          sp.vy *= 0.965;
+          sp.alpha -= sp.decay;
+
+          celebCtx.save();
+          celebCtx.globalAlpha = Math.max(0, sp.alpha);
+          celebCtx.fillStyle = sp.color;
+          celebCtx.shadowBlur = 12;
+          celebCtx.shadowColor = sp.color;
+          celebCtx.beginPath();
+          celebCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          celebCtx.fill();
+          celebCtx.restore();
+        }
+
+        if (sparks.length > 0) {
+          celebAnimFrame = requestAnimationFrame(stepSparks);
+        } else {
+          celebCtx.clearRect(0, 0, celebCanvas.width, celebCanvas.height);
+        }
+      }
+      stepSparks();
+    }
+
+    function finishTimerSequence() {
+      isRunning = false;
+      targetEndTime = null;
+      remainingSeconds = 0;
+      clearInterval(timerInterval);
+      clearTimeout(floatShowTimer);
+      clearTimeout(floatHideTimer);
+      hideFloatingVideo();
+      releaseWakeLock();
+
+      let earnedNow = 0;
+      if (!currentSessionAwarded) {
+        currentSessionAwarded = true;
+        earnedNow = calculateSessionPoints(initialSeconds);
+        totalPoints += earnedNow;
+        savePoints();
+        addSessionLog({
+          status: 'Completed',
+          durationSec: initialSeconds,
+          durationText: formatClock(initialSeconds),
+          points: earnedNow,
+          trackName: getActiveTrackLabel()
+        });
+        updatePointsUI();
+      } else {
+        earnedNow = calculateSessionPoints(initialSeconds);
+      }
+
+      const bannerEl = document.getElementById('earned-points-banner');
+      if (bannerEl) {
+        bannerEl.textContent = `+${earnedNow} Points Earned • Total: ${totalPoints} Pts`;
+      }
+
+      updateMistByState();
+
+      centerStage.classList.add('hidden-stage');
+      burstStarlightPowders();
+
+      const endSideBox = document.getElementById('end-side-video');
+      const endVidEl = document.getElementById('end-video-el');
+      endVidEl.src = 'videos/v3.mp4';
+      endVidEl.currentTime = 0;
+      endVidEl.play().catch(() => {});
+      endSideBox.classList.add('show');
+
+      setTimeout(() => {
+        endSideBox.classList.remove('show');
+        setTimeout(() => {
+          endVidEl.pause();
+        }, 600);
+      }, 4500);
+
+      setTimeout(() => {
+        document.getElementById('end-dark-menu').classList.add('open');
+      }, 5200);
+    }
+
+    renderTimerUI();
+  </script>
+</body>
+</html>

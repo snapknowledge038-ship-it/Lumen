@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUMEN — Sanctuary Shop</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg-deep: #040711;
+      --bg-top: #0b1630;
+      --bg-panel: rgba(10, 16, 34, 0.82);
+      --neon-cyan: #00f3ff;
+      --neon-mint: #00ffa3;
+      --neon-purple: #b537f2;
+      --neon-cyan-rgb: 0, 243, 255;
+      --neon-mint-rgb: 0, 255, 163;
+      --neon-purple-rgb: 181, 55, 242;
+      --glow-mult: 1;
+      --text-main: #eaf6ff;
+      --text-muted: #8ea8c3;
+      --border-glow: rgba(var(--neon-cyan-rgb), 0.35);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 15%, var(--bg-top) 0%, var(--bg-deep) 78%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Top Header & Navigation */
+    header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 16px 8px;
+      gap: 14px;
+    }
+
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(12px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 0 calc(20px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.16);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      color: #040711;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 calc(14px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.75);
+    }
+
+    .points-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.14);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 0 calc(12px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.25);
+    }
+
+    .shop-title {
+      font-family: 'Cinzel Decorative', 'Outfit', serif;
+      font-size: clamp(1.75rem, 5vw, 2.55rem);
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, var(--neon-cyan) 50%, var(--neon-mint) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 calc(14px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.45));
+      text-align: center;
+    }
+
+    .shop-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 560px;
+      line-height: 1.5;
+    }
+
+    /* Category Filter Tabs */
+    .category-tabs {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 12px 16px 20px;
+    }
+
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.3);
+      background: rgba(10, 18, 38, 0.85);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.25s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      border-color: var(--neon-cyan);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      border-color: transparent;
+      font-weight: 700;
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.45);
+    }
+
+    /* Main Shop Container */
+    main {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1060px;
+      padding: 0 18px 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .shop-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .shop-section.hidden {
+      display: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(var(--neon-cyan-rgb), 0.22);
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .section-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Item Grids */
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .items-grid.sfx-grid-cards {
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    }
+
+    .shop-card {
+      background: rgba(10, 18, 38, 0.86);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.26);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shop-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 calc(24px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25);
+    }
+
+    .shop-card.owned {
+      border-color: rgba(var(--neon-mint-rgb), 0.5);
+    }
+
+    .shop-card.equipped {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 calc(26px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.35);
+    }
+
+    .tier-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(var(--neon-purple-rgb), 0.22);
+      border: 1px solid rgba(var(--neon-purple-rgb), 0.55);
+      color: #e6b8ff;
+    }
+
+    .tier-badge.special {
+      background: rgba(255, 215, 0, 0.16);
+      border-color: rgba(255, 215, 0, 0.55);
+      color: #ffe680;
+    }
+
+    /* Avatar Media */
+    .avatar-preview-ring {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-mint));
+      margin-top: 6px;
+    }
+
+    .avatar-preview-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #050a18;
+      display: block;
+    }
+
+    /* Wallpaper Media */
+    .wallpaper-preview-box {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 220px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #050a18;
+      cursor: pointer;
+    }
+
+    .wallpaper-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .shop-card:hover .wallpaper-preview-box img {
+      transform: scale(1.04);
+    }
+
+    /* SFX Orb Icon */
+    .sfx-icon-orb {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      background: rgba(var(--neon-mint-rgb), 0.12);
+      border: 1.5px solid rgba(var(--neon-mint-rgb), 0.45);
+      box-shadow: 0 0 calc(16px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.25);
+      margin-top: 4px;
+    }
+
+    .item-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .item-desc {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .card-btn-group {
+      width: 100%;
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-buy {
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      box-shadow: 0 0 calc(14px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.35);
+    }
+
+    .btn-buy:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 calc(20px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.65);
+    }
+
+    .btn-equip {
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    .btn-equip:hover {
+      background: var(--neon-cyan);
+      color: #040711;
+    }
+
+    .btn-download {
+      background: linear-gradient(90deg, var(--neon-mint), var(--neon-cyan));
+      color: #040711;
+      box-shadow: 0 0 calc(12px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.35);
+    }
+
+    .btn-download:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.65);
+    }
+
+    .btn-equipped {
+      background: rgba(var(--neon-mint-rgb), 0.18);
+      border: 1px solid var(--neon-mint);
+      color: var(--neon-mint);
+      cursor: default;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--neon-mint);
+      color: var(--neon-mint);
+    }
+
+    /* Fullscreen Wallpaper Preview Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.86);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .preview-modal-card {
+      position: relative;
+      background: rgba(11, 18, 38, 0.96);
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      padding: 18px;
+      max-width: 380px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 0 36px rgba(var(--neon-cyan-rgb), 0.3);
+    }
+
+    .preview-modal-card img {
+      width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #040711;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(10, 18, 38, 0.96);
+      border: 1px solid var(--neon-mint);
+      color: var(--neon-mint);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 0 22px rgba(var(--neon-mint-rgb), 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.3s ease;
+      z-index: 400;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <header>
+    <nav class="top-nav">
+      <a href="index.html" class="nav-btn">Home</a>
+      <a href="timer.html" class="nav-btn">Study Timer</a>
+      <a href="relax.html" class="nav-btn">Relaxing</a>
+      <span class="nav-btn active">Shop</span>
+      <span class="points-pill" id="shop-points-pill">🪙 0 pts</span>
+    </nav>
+    <h1 class="shop-title">LUMEN Shop</h1>
+    <p class="shop-subtitle">
+      Spend your focus points earned from deep study sessions to unlock sanctuary avatars, looping nature sound effects, and phone wallpapers.
+    </p>
+  </header>
+
+  <div class="category-tabs">
+    <button type="button" class="tab-btn active" data-filter="all">All Rewards</button>
+    <button type="button" class="tab-btn" data-filter="avatars">Avatars</button>
+    <button type="button" class="tab-btn" data-filter="sounds">Sound Effects</button>
+    <button type="button" class="tab-btn" data-filter="wallpapers">Wallpapers</button>
+  </div>
+
+  <main>
+    <!-- 1. SOUND EFFECTS SECTION (audio/s1.mp3 - s5.mp3) -->
+    <section class="shop-section" data-category="sounds">
+      <div class="section-header">
+        <h2 class="section-title">Looping Sound Effects</h2>
+        <span class="section-hint">15 pts each • Layer with ambient music in Home, Study Timer &amp; Relaxing Sanctuary</span>
+      </div>
+      <div class="items-grid sfx-grid-cards" id="shop-sfx-grid"></div>
+    </section>
+
+    <!-- 2. NORMAL AVATARS (avatar/n1.jpeg - n15.jpeg) -->
+    <section class="shop-section" data-category="avatars">
+      <div class="section-header">
+        <h2 class="section-title">Sanctuary Avatars — Normal Edition</h2>
+        <span class="section-hint">10 pts each • Equip immediately on your profile</span>
+      </div>
+      <div class="items-grid" id="shop-normal-avatars"></div>
+    </section>
+
+    <!-- 3. SPECIAL AVATARS (avatar/s1.jpeg - s15.jpeg) -->
+    <section class="shop-section" data-category="avatars">
+      <div class="section-header">
+        <h2 class="section-title">Sanctuary Avatars — Special Edition</h2>
+        <span class="section-hint">20 pts each • Rare celestial &amp; mistwood portraits</span>
+      </div>
+      <div class="items-grid" id="shop-special-avatars"></div>
+    </section>
+
+    <!-- 4. PHONE WALLPAPERS (wallpapers/1.jpeg - wallpapers/15.jpeg) -->
+    <section class="shop-section" data-category="wallpapers">
+      <div class="section-header">
+        <h2 class="section-title">LUMEN Phone Wallpapers</h2>
+        <span class="section-hint">20 pts each • Buy to unlock &amp; download directly to your phone</span>
+      </div>
+      <div class="items-grid" id="shop-wallpapers-grid"></div>
+    </section>
+  </main>
+
+  <!-- Wallpaper Fullscreen Preview Modal -->
+  <div class="modal-backdrop" id="wallpaper-modal">
+    <div class="preview-modal-card">
+      <h3 id="wp-modal-title" style="color: var(--neon-cyan); font-size: 1.05rem;">Wallpaper Preview</h3>
+      <img id="wp-modal-img" src="" alt="Wallpaper Preview" />
+      <div class="card-btn-group">
+        <button type="button" id="wp-modal-download" class="action-btn btn-download">⬇ Download</button>
+        <button type="button" id="wp-modal-close" class="action-btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="preview-audio" preload="none"></audio>
+  <div id="toast"></div>
+
+  <script>
+    /* =========================================
+       1. THEME & PARTICLE ENGINE (SYNCED WITH INDEX/TIMER/RELAX)
+    ========================================= */
+    const NEON_THEMES = {
+      cyanMint: { cyan: '#00f3ff', cyanRgb: '0, 243, 255', mint: '#00ffa3', mintRgb: '0, 255, 163', purple: '#b537f2', purpleRgb: '181, 55, 242' },
+      bloodCrimson: { cyan: '#ff1e42', cyanRgb: '255, 30, 66', mint: '#ff9500', mintRgb: '255, 149, 0', purple: '#a80028', purpleRgb: '168, 0, 40' },
+      royalGold: { cyan: '#ffd700', cyanRgb: '255, 215, 0', mint: '#ff9d00', mintRgb: '255, 157, 0', purple: '#ff6a00', purpleRgb: '255, 106, 0' },
+      mysticViolet: { cyan: '#c84bff', cyanRgb: '200, 75, 255', mint: '#00d4ff', mintRgb: '0, 212, 255', purple: '#7928ca', purpleRgb: '121, 40, 202' },
+      emeraldMist: { cyan: '#00ff88', cyanRgb: '0, 255, 136', mint: '#8cffda', mintRgb: '140, 255, 218', purple: '#00a86b', purpleRgb: '0, 168, 107' }
+    };
+
+    const BG_THEMES = {
+      deepPool: { top: '#0b1630', deep: '#040711' },
+      obsidianVoid: { top: '#0d0f14', deep: '#020204' },
+      mistwoodForest: { top: '#08241e', deep: '#020b09' },
+      crimsonShadow: { top: '#24070e', deep: '#080103' },
+      starlightIndigo: { top: '#170d36', deep: '#050212' }
+    };
+
+    const DEFAULT_THEME = {
+      neon: 'cyanMint',
+      bg: 'deepPool',
+      anim: 'stars',
+      glow: 100,
+      density: 110
+    };
+
+    let activeTheme = { ...DEFAULT_THEME };
+    try {
+      const saved = localStorage.getItem('lumen_custom_theme_v1');
+      if (saved) activeTheme = { ...DEFAULT_THEME, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const bg = BG_THEMES[activeTheme.bg] || BG_THEMES.deepPool;
+      root.style.setProperty('--neon-cyan', neon.cyan);
+      root.style.setProperty('--neon-cyan-rgb', neon.cyanRgb);
+      root.style.setProperty('--neon-mint', neon.mint);
+      root.style.setProperty('--neon-mint-rgb', neon.mintRgb);
+      root.style.setProperty('--neon-purple', neon.purple);
+      root.style.setProperty('--neon-purple-rgb', neon.purpleRgb);
+      root.style.setProperty('--bg-top', bg.top);
+      root.style.setProperty('--bg-deep', bg.deep);
+      root.style.setProperty('--glow-mult', (activeTheme.glow / 100).toFixed(2));
+    }
+    applyTheme();
+
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initParticles() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (activeTheme.anim === 'off') {
+        particles = [];
+        return;
+      }
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const count = Math.min(180, activeTheme.density || 100);
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.9 + 0.4,
+        alpha: Math.random() * 0.8 + 0.15,
+        speed: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+        vy: -(Math.random() * 0.18 + 0.03),
+        color: Math.random() < 0.35 ? neon.cyan : (Math.random() < 0.3 ? neon.mint : '#ffffff')
+      }));
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.alpha += p.speed;
+        if (p.alpha >= 1 || p.alpha <= 0.12) p.speed *= -1;
+        p.y = (p.y + p.vy + canvas.height) % canvas.height;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0.1, Math.min(1, p.alpha));
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animateParticles);
+    }
+    initParticles();
+    animateParticles();
+    window.addEventListener('resize', initParticles);
+
+    /* =========================================
+       2. SUPABASE & LOCALSTORAGE STATE SYNC
+    ========================================= */
+    const SUPABASE_URL = 'https://ruihqefzubqpooxrblgr.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ1aWhxZWZ6dWJxcG9veHJibGdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTYzNzgsImV4cCI6MjExMjQ3MjM3OH0.-5x0kfclNAslb6B7iVqOO-oeprDClzaR8-aK9mMvTpc';
+    let supabaseClient = null;
+    if (window.supabase && SUPABASE_URL.startsWith('http')) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    const LOCAL_POINTS_KEY = 'lumen_points_v1';
+    const LOCAL_AVATARS_KEY = 'lumen_unlocked_avatars_v1';
+    const LOCAL_SELECTED_AVATAR_KEY = 'lumen_selected_avatar_v1';
+    const LOCAL_SOUNDS_KEY = 'lumen_unlocked_sounds_v1';
+    const LOCAL_WALLPAPERS_KEY = 'lumen_unlocked_wallpapers_v1';
+
+    let currentUser = null;
+    let shopState = {
+      points: 0,
+      selected_avatar: 'avatar/f1.jpeg',
+      unlocked_avatars: ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
+      unlocked_sounds: [],
+      unlocked_wallpapers: []
+    };
+
+    function loadLocalState() {
+      try {
+        shopState.points = Math.max(0, parseInt(localStorage.getItem(LOCAL_POINTS_KEY) || '0', 10) || 0);
+        const av = JSON.parse(localStorage.getItem(LOCAL_AVATARS_KEY) || 'null');
+        if (Array.isArray(av) && av.length) shopState.unlocked_avatars = av;
+        const selAv = localStorage.getItem(LOCAL_SELECTED_AVATAR_KEY);
+        if (selAv) shopState.selected_avatar = selAv;
+        const snd = JSON.parse(localStorage.getItem(LOCAL_SOUNDS_KEY) || '[]');
+        if (Array.isArray(snd)) shopState.unlocked_sounds = snd;
+        const wp = JSON.parse(localStorage.getItem(LOCAL_WALLPAPERS_KEY) || '[]');
+        if (Array.isArray(wp)) shopState.unlocked_wallpapers = wp;
+      } catch (e) {}
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_POINTS_KEY, String(shopState.points));
+        localStorage.setItem(LOCAL_AVATARS_KEY, JSON.stringify(shopState.unlocked_avatars));
+        localStorage.setItem(LOCAL_SELECTED_AVATAR_KEY, shopState.selected_avatar);
+        localStorage.setItem(LOCAL_SOUNDS_KEY, JSON.stringify(shopState.unlocked_sounds));
+        localStorage.setItem(LOCAL_WALLPAPERS_KEY, JSON.stringify(shopState.unlocked_wallpapers));
+      } catch (e) {}
+    }
+
+    async function syncWithSupabase() {
+      loadLocalState();
+      updatePointsDisplay();
+      if (!supabaseClient) return;
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session || !session.user) return;
+      currentUser = session.user;
+
+      const { data } = await supabaseClient
+        .from('lumen_profiles')
+        .select('*')
+        .eq('id', currentUser.id)
+        .single();
+
+      if (data) {
+        shopState.points = Math.max(Number(data.points || 0), shopState.points);
+        shopState.selected_avatar = data.selected_avatar || shopState.selected_avatar;
+        const mergedAvatars = new Set([...shopState.unlocked_avatars, ...(data.unlocked_avatars || [])]);
+        shopState.unlocked_avatars = Array.from(mergedAvatars);
+        const mergedSounds = new Set([...shopState.unlocked_sounds, ...(data.unlocked_sounds || [])]);
+        shopState.unlocked_sounds = Array.from(mergedSounds);
+        saveLocalState();
+        await pushStateToSupabase();
+      }
+      updatePointsDisplay();
+      renderAllShopSections();
+    }
+
+    async function pushStateToSupabase() {
+      if (!supabaseClient || !currentUser) return;
+      await supabaseClient
+        .from('lumen_profiles')
+        .update({
+          points: shopState.points,
+          selected_avatar: shopState.selected_avatar,
+          unlocked_avatars: shopState.unlocked_avatars,
+          unlocked_sounds: shopState.unlocked_sounds
+        })
+        .eq('id', currentUser.id);
+    }
+
+    function updatePointsDisplay() {
+      document.getElementById('shop-points-pill').textContent = `🪙 ${shopState.points} pts`;
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    /* =========================================
+       3. DIRECT PHONE DOWNLOAD HELPER
+    ========================================= */
+    async function downloadWallpaperToPhone(srcPath, fileName) {
+      showToast(`Downloading ${fileName}...`);
+      try {
+        const res = await fetch(srcPath);
+        if (!res.ok) throw new Error('Network response not ok');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        showToast(`Downloaded ${fileName}`);
+      } catch (err) {
+        const a = document.createElement('a');
+        a.href = srcPath;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Started download: ${fileName}`);
+      }
+    }
+
+    /* =========================================
+       4. CATALOG DATA & RENDERERS
+    ========================================= */
+    const SOUND_CATALOG = [
+      { id: 'audio/s1.mp3', name: 'Wind Chime', icon: '🎐', price: 15, desc: 'Gentle metallic chimes drifting in a quiet breeze.' },
+      { id: 'audio/s2.mp3', name: 'Singing Bowl', icon: '🔔', price: 15, desc: 'Deep resonant meditation bowl harmonics.' },
+      { id: 'audio/s3.mp3', name: 'Soft Rain', icon: '🌧️', price: 15, desc: 'Steady rainfall across misty sanctuary leaves.' },
+      { id: 'audio/s4.mp3', name: 'Forest Canopy', icon: '🌲', price: 15, desc: 'Night insects and whispering pine branches.' },
+      { id: 'audio/s5.mp3', name: 'Beach Sound', icon: '🌊', price: 15, desc: 'Slow twilight waves rolling onto dark sand.' }
+    ];
+
+    const NORMAL_AVATARS = Array.from({ length: 15 }, (_, i) => ({
+      id: `avatar/n${i + 1}.jpeg`,
+      name: `Normal #${i + 1}`,
+      price: 10
+    }));
+
+    const SPECIAL_AVATARS = Array.from({ length: 15 }, (_, i) => ({
+      id: `avatar/s${i + 1}.jpeg`,
+      name: `Special #${i + 1}`,
+      price: 20
+    }));
+
+    const WALLPAPER_CATALOG = Array.from({ length: 15 }, (_, i) => ({
+      id: `wallpapers/${i + 1}.jpeg`,
+      fileName: `lumen-wallpaper-${i + 1}.jpeg`,
+      name: `Wallpaper #${i + 1}`,
+      price: 20
+    }));
+
+    const previewAudio = document.getElementById('preview-audio');
+    let previewingId = null;
+
+    function togglePreviewSound(soundId) {
+      if (previewingId === soundId) {
+        previewAudio.pause();
+        previewingId = null;
+        renderSfxSection();
+        return;
+      }
+      previewingId = soundId;
+      previewAudio.src = soundId;
+      previewAudio.currentTime = 0;
+      previewAudio.play().catch(() => {
+        showToast(`Preview unavailable: ${soundId}`);
+      });
+      renderSfxSection();
+      setTimeout(() => {
+        if (previewingId === soundId) {
+          previewAudio.pause();
+          previewingId = null;
+          renderSfxSection();
+        }
+      }, 8000);
+    }
+
+    async function handlePurchase(type, itemId, price, label) {
+      if (shopState.points < price) {
+        showToast(`Need ${price - shopState.points} more pts! Complete a Study Timer session.`);
+        return;
+      }
+
+      shopState.points -= price;
+      if (type === 'sound' && !shopState.unlocked_sounds.includes(itemId)) {
+        shopState.unlocked_sounds.push(itemId);
+      } else if (type === 'avatar' && !shopState.unlocked_avatars.includes(itemId)) {
+        shopState.unlocked_avatars.push(itemId);
+        shopState.selected_avatar = itemId;
+      } else if (type === 'wallpaper' && !shopState.unlocked_wallpapers.includes(itemId)) {
+        shopState.unlocked_wallpapers.push(itemId);
+      }
+
+      saveLocalState();
+      updatePointsDisplay();
+      renderAllShopSections();
+      await pushStateToSupabase();
+      showToast(`Unlocked "${label}"!`);
+    }
+
+    async function equipAvatar(avatarId, label) {
+      shopState.selected_avatar = avatarId;
+      saveLocalState();
+      renderAllShopSections();
+      await pushStateToSupabase();
+      showToast(`Equipped ${label}`);
+    }
+
+    function renderSfxSection() {
+      const grid = document.getElementById('shop-sfx-grid');
+      grid.innerHTML = '';
+
+      SOUND_CATALOG.forEach(item => {
+        const owned = shopState.unlocked_sounds.includes(item.id);
+        const isPreviewing = previewingId === item.id;
+
+        const card = document.createElement('div');
+        card.className = `shop-card ${owned ? 'owned' : ''}`;
+        card.innerHTML = `
+          <span class="tier-badge">SFX Loop</span>
+          <div class="sfx-icon-orb">${item.icon}</div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+          <div class="card-btn-group">
+            <button type="button" class="action-btn btn-secondary" data-preview="${item.id}">
+              ${isPreviewing ? '⏹ Stop' : '▶ Preview'}
+            </button>
+            ${
+              owned
+                ? `<span class="action-btn btn-equipped">✓ Unlocked</span>`
+                : `<button type="button" class="action-btn btn-buy" data-buy-sfx="${item.id}">🪙 ${item.price} pts</button>`
+            }
+          </div>
+        `;
+
+        card.querySelector('[data-preview]').addEventListener('click', () => togglePreviewSound(item.id));
+        const buyBtn = card.querySelector('[data-buy-sfx]');
+        if (buyBtn) {
+          buyBtn.addEventListener('click', () => handlePurchase('sound', item.id, item.price, item.name));
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderAvatarGrid(containerId, list, isSpecial) {
+      const grid = document.getElementById(containerId);
+      grid.innerHTML = '';
+
+      list.forEach(item => {
+        const owned = shopState.unlocked_avatars.includes(item.id);
+        const equipped = shopState.selected_avatar === item.id;
+
+        const card = document.createElement('div');
+        card.className = `shop-card ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <span class="tier-badge ${isSpecial ? 'special' : ''}">${isSpecial ? 'Special' : 'Normal'}</span>
+          <div class="avatar-preview-ring">
+            <img src="${item.id}" alt="${item.name}" loading="lazy" />
+          </div>
+          <div class="item-name">${item.name}</div>
+          <div class="card-btn-group">
+            ${
+              equipped
+                ? `<span class="action-btn btn-equipped">★ Equipped</span>`
+                : owned
+                  ? `<button type="button" class="action-btn btn-equip" data-equip="${item.id}">Equip</button>`
+                  : `<button type="button" class="action-btn btn-buy" data-buy-av="${item.id}">🪙 ${item.price} pts</button>`
+            }
+          </div>
+        `;
+
+        const equipBtn = card.querySelector('[data-equip]');
+        if (equipBtn) {
+          equipBtn.addEventListener('click', () => equipAvatar(item.id, item.name));
+        }
+
+        const buyBtn = card.querySelector('[data-buy-av]');
+        if (buyBtn) {
+          buyBtn.addEventListener('click', () => handlePurchase('avatar', item.id, item.price, item.name));
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    let modalWallpaperItem = null;
+
+    function openWallpaperPreview(item) {
+      modalWallpaperItem = item;
+      const modal = document.getElementById('wallpaper-modal');
+      document.getElementById('wp-modal-title').textContent = item.name;
+      document.getElementById('wp-modal-img').src = item.id;
+      modal.classList.add('open');
+    }
+
+    document.getElementById('wp-modal-download').addEventListener('click', () => {
+      if (modalWallpaperItem) {
+        downloadWallpaperToPhone(modalWallpaperItem.id, modalWallpaperItem.fileName);
+      }
+    });
+
+    document.getElementById('wp-modal-close').addEventListener('click', () => {
+      document.getElementById('wallpaper-modal').classList.remove('open');
+    });
+
+    document.getElementById('wallpaper-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'wallpaper-modal') {
+        document.getElementById('wallpaper-modal').classList.remove('open');
+      }
+    });
+
+    function renderWallpapersSection() {
+      const grid = document.getElementById('shop-wallpapers-grid');
+      grid.innerHTML = '';
+
+      WALLPAPER_CATALOG.forEach(item => {
+        const owned = shopState.unlocked_wallpapers.includes(item.id);
+
+        const card = document.createElement('div');
+        card.className = `shop-card ${owned ? 'owned' : ''}`;
+        card.innerHTML = `
+          <span class="tier-badge">9:16 Wall</span>
+          <div class="wallpaper-preview-box" data-wp-view="${item.id}">
+            <img src="${item.id}" alt="${item.name}" loading="lazy" />
+          </div>
+          <div class="item-name">${item.name}</div>
+          <div class="card-btn-group">
+            ${
+              owned
+                ? `<button type="button" class="action-btn btn-download" data-wp-dl="${item.id}">⬇ Download</button>`
+                : `<button type="button" class="action-btn btn-buy" data-buy-wp="${item.id}">🪙 ${item.price} pts</button>`
+            }
+          </div>
+        `;
+
+        card.querySelector('[data-wp-view]').addEventListener('click', () => openWallpaperPreview(item));
+
+        const dlBtn = card.querySelector('[data-wp-dl]');
+        if (dlBtn) {
+          dlBtn.addEventListener('click', () => downloadWallpaperToPhone(item.id, item.fileName));
+        }
+
+        const buyBtn = card.querySelector('[data-buy-wp]');
+        if (buyBtn) {
+          buyBtn.addEventListener('click', () => handlePurchase('wallpaper', item.id, item.price, item.name));
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderAllShopSections() {
+      renderSfxSection();
+      renderAvatarGrid('shop-normal-avatars', NORMAL_AVATARS, false);
+      renderAvatarGrid('shop-special-avatars', SPECIAL_AVATARS, true);
+      renderWallpapersSection();
+    }
+
+    /* =========================================
+       5. CATEGORY TABS FILTER
+    ========================================= */
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        document.querySelectorAll('.shop-section').forEach(sec => {
+          sec.classList.toggle('hidden', filter !== 'all' && sec.dataset.category !== filter);
+        });
+      });
+    });
+
+    window.addEventListener('storage', () => {
+      loadLocalState();
+      updatePointsDisplay();
+      renderAllShopSections();
+    });
+
+    loadLocalState();
+    updatePointsDisplay();
+    renderAllShopSections();
+    syncWithSupabase();
+  </script>
+</body>
+</html>

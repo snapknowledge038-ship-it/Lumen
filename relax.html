@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUMEN — Relaxing Sanctuary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,700;1,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #040711;
+      --bg-top: #0b1630;
+      --bg-panel: rgba(10, 16, 34, 0.82);
+      --neon-cyan: #00f3ff;
+      --neon-mint: #00ffa3;
+      --neon-purple: #b537f2;
+      --neon-cyan-rgb: 0, 243, 255;
+      --neon-mint-rgb: 0, 255, 163;
+      --neon-purple-rgb: 181, 55, 242;
+      --glow-mult: 1;
+      --frame-radius: 26px;
+      --text-main: #eaf6ff;
+      --text-muted: #9cb6d1;
+      --border-glow: rgba(var(--neon-cyan-rgb), 0.38);
+      --red-pulse-alpha: 0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, var(--bg-top) 0%, var(--bg-deep) 78%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* Soft Red Pulse Overlay every 5 minutes for 5 seconds */
+    .five-min-red-tint {
+      position: fixed;
+      inset: 0;
+      z-index: 14;
+      pointer-events: none;
+      opacity: var(--red-pulse-alpha);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 38, 78, 0.14) 0%, rgba(190, 12, 42, 0.34) 100%);
+      box-shadow: inset 0 0 110px rgba(255, 35, 70, 0.45);
+      transition: opacity 0.65s ease;
+    }
+
+    /* =========================================
+       1. ALWAYS-CLEAR 4:3 BACKGROUND IMAGE (images/r1.jpeg - r17.jpeg)
+    ========================================= */
+    .bg-scene-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-4x3-stage {
+      position: relative;
+      width: min(94vw, calc(86vh * 4 / 3));
+      aspect-ratio: 4 / 3;
+      border-radius: var(--frame-radius);
+      overflow: hidden;
+      box-shadow: 0 0 calc(50px * var(--glow-mult)) rgba(0, 0, 0, 0.65);
+      transition: border-radius 0.35s ease;
+    }
+
+    .bg-4x3-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.03);
+      transition: opacity 0.8s ease;
+    }
+
+    .bg-4x3-stage img.active {
+      opacity: 1;
+      animation: liveBgMotion 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes liveBgMotion {
+      0% { transform: scale(1.02) translate(0%, 0%); }
+      50% { transform: scale(1.07) translate(-1.5%, -1%); }
+      100% { transform: scale(1.03) translate(1.5%, 1%); }
+    }
+
+    .bg-ambient-fill {
+      position: fixed;
+      inset: -12px;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      filter: blur(22px) brightness(0.45);
+      transform: scale(1.08);
+      pointer-events: none;
+      transition: background-image 0.8s ease;
+    }
+
+    /* =========================================
+       2. CUSTOM ANIMATION CANVAS
+    ========================================= */
+    #custom-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       3. COLLAPSIBLE TOP MENU
+    ========================================= */
+    .top-menu-corner {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .dots-toggle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-glow);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      color: var(--neon-cyan);
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 calc(16px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25);
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .dots-toggle-btn:hover {
+      background: var(--neon-cyan);
+      color: #040711;
+      transform: scale(1.05);
+    }
+
+    .dots-toggle-btn.audio-playing {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 calc(16px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.55);
+    }
+
+    .collapsible-nav {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 175px;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(9, 15, 32, 0.95);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      animation: popMenu 0.2s ease;
+    }
+
+    .collapsible-nav.open {
+      display: flex;
+    }
+
+    @keyframes popMenu {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .menu-item-btn {
+      width: 100%;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-item-btn:hover,
+    .menu-item-btn.active-state {
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    /* =========================================
+       4. BOTTOM-CENTER COMPACT RELAX TIMER + 2 BUTTONS + RESTING QUOTE
+    ========================================= */
+    .relax-bottom-dock {
+      position: relative;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px 22px;
+      text-align: center;
+    }
+
+    .mini-relax-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-radius: 18px;
+      background: rgba(6, 12, 26, 0.76);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.42);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 calc(20px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.22);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  font-size 0.65s ease,
+                  border-color 0.65s ease,
+                  box-shadow 0.65s ease,
+                  background 0.65s ease;
+    }
+
+    .mini-relax-digits {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--neon-mint);
+      letter-spacing: 0.06em;
+      transition: font-size 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.65s ease,
+                  text-shadow 0.65s ease;
+    }
+
+    .mini-relax-box.five-min-highlight {
+      transform: scale(1.24) translateY(-10px);
+      background: rgba(34, 7, 15, 0.92);
+      border-color: #ff385c;
+      box-shadow: 0 0 36px rgba(255, 38, 92, 0.65);
+    }
+
+    .mini-relax-box.five-min-highlight .mini-relax-digits {
+      font-size: 1.95rem;
+      color: #ff6b86;
+      text-shadow: 0 0 18px rgba(255, 50, 90, 0.85);
+    }
+
+    .dock-nav-btn {
+      padding: 8px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.45);
+      background: rgba(11, 20, 44, 0.88);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dock-nav-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--neon-mint);
+      color: var(--neon-mint);
+    }
+
+    .dock-nav-btn.home-btn {
+      border-color: rgba(var(--neon-mint-rgb), 0.45);
+    }
+
+    .tired-student-quote {
+      max-width: 520px;
+      font-size: 0.9rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+      background: rgba(5, 10, 22, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* =========================================
+       5. RANDOM 3:4 FLOATING MEDIA (videos/v4.mp4 - videos/v9.mp3)
+    ========================================= */
+    .floating-3x4-video {
+      position: fixed;
+      width: min(170px, 38vw);
+      aspect-ratio: 3 / 4;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid rgba(var(--neon-cyan-rgb), 0.65);
+      box-shadow:
+        0 0 calc(24px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.35),
+        0 10px 28px rgba(0, 0, 0, 0.55);
+      background: #050a18;
+      z-index: 16;
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .floating-3x4-video.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .floating-3x4-video video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* =========================================
+       6. MODALS (MUSIC PICKER ON OPEN, CUSTOMIZE, AUDIO CONTROLLER, ABOUT)
+    ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 7, 17, 0.88);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .modal-backdrop.top-layer {
+      z-index: 80;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 450px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(10, 18, 38, 0.97);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 0 calc(40px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.3);
+      text-align: center;
+    }
+
+    .modal-card::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal-card::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    .modal-card.wide-card {
+      max-width: 560px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--neon-cyan);
+    }
+
+    .motivation-badge {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.1);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.35);
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      background: linear-gradient(90deg, #ffffff, var(--neon-cyan), var(--neon-mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .field-box {
+      flex: 1;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .field-box label {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-box select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.35);
+      background: rgba(4, 9, 20, 0.92);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .field-box select:focus {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.3);
+    }
+
+    .primary-action-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 calc(22px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .primary-action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 calc(30px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.75);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 9px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    /* =========================================
+       7. SHARED AUDIO CONTROLLER STYLES (MATCHING TIMER & INDEX)
+    ========================================= */
+    .audio-controls-top {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .audio-ctrl-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glow);
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .audio-ctrl-btn.active {
+      background: var(--neon-mint);
+      color: #040711;
+      border-color: var(--neon-mint);
+    }
+
+    .audio-ctrl-btn.muted {
+      background: rgba(255, 71, 105, 0.22);
+      border-color: #ff4769;
+      color: #ff8fa3;
+    }
+
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.22);
+    }
+
+    .volume-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--neon-cyan);
+      white-space: nowrap;
+      min-width: 72px;
+      text-align: left;
+    }
+
+    .volume-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(var(--neon-cyan-rgb), 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.8);
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      background: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.8);
+      cursor: pointer;
+    }
+
+    .volume-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    .sfx-section {
+      text-align: left;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.22);
+    }
+
+    .sfx-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--neon-mint);
+      margin-bottom: 8px;
+    }
+
+    .sfx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 7px;
+    }
+
+    .sfx-chip-btn {
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 11, 25, 0.85);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      transition: 0.2s ease;
+    }
+
+    .sfx-chip-btn.locked {
+      opacity: 0.45;
+      filter: grayscale(88%) brightness(75%);
+    }
+
+    .sfx-chip-btn.locked:hover {
+      opacity: 0.72;
+      border-color: var(--neon-mint);
+    }
+
+    .sfx-chip-btn.playing {
+      border-color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.16);
+      color: var(--neon-mint);
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.28);
+    }
+
+    .track-list {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      text-align: left;
+    }
+
+    .track-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .track-list::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    .track-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.2s;
+    }
+
+    .track-item:hover {
+      border-color: rgba(var(--neon-cyan-rgb), 0.4);
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+    }
+
+    .track-item.playing {
+      border-color: var(--neon-cyan);
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      color: var(--neon-cyan);
+      font-weight: 600;
+    }
+
+    .track-count {
+      font-size: 0.78rem;
+      opacity: 0.75;
+      margin-right: 8px;
+      font-weight: 700;
+    }
+
+    /* Customize Section Styles */
+    .custom-section {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .custom-section-label {
+      display: block;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .swatch-pill {
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 10, 24, 0.85);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch-pill.selected {
+      border-color: var(--neon-cyan);
+      background: rgba(var(--neon-cyan-rgb), 0.18);
+      color: var(--neon-cyan);
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--neon-cyan);
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(10, 18, 38, 0.95);
+      border: 1px solid var(--neon-mint);
+      color: var(--neon-mint);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.3s ease;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    #toast a {
+      color: var(--neon-cyan);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Soft Red Pulse Overlay every 5 minutes for 5 seconds -->
+  <div class="five-min-red-tint" id="five-min-red-tint"></div>
+
+  <!-- Soft blurred ambient fill behind 4:3 image -->
+  <div class="bg-ambient-fill" id="bg-ambient-fill"></div>
+
+  <!-- Always-Clear 4:3 Background Image Stage (images/r1.jpeg - images/r17.jpeg) -->
+  <div class="bg-scene-layer">
+    <div class="bg-4x3-stage" id="bg-4x3-stage"></div>
+  </div>
+
+  <!-- Custom Theme Particle Canvas -->
+  <canvas id="custom-canvas"></canvas>
+
+  <!-- Hidden Audio Elements (Matching Timer & Index) -->
+  <audio id="bg-audio" preload="auto"></audio>
+  <audio id="sfx-audio" preload="auto" loop></audio>
+
+  <!-- Collapsible Top Menu: Home, About, Share, Audio, Customize, Feedback -->
+  <div class="top-menu-corner">
+    <button type="button" class="dots-toggle-btn" id="btn-dots-menu" title="Menu" aria-label="Toggle Menu">&#8942;</button>
+    <nav class="collapsible-nav" id="collapsible-nav">
+      <a href="index.html" class="menu-item-btn">Home</a>
+      <button type="button" class="menu-item-btn" id="nav-about-btn">About</button>
+      <button type="button" class="menu-item-btn" id="nav-share-btn">Share</button>
+      <button type="button" class="menu-item-btn" id="nav-audio-btn">Audio</button>
+      <button type="button" class="menu-item-btn" id="nav-customize-btn">Customize</button>
+      <button type="button" class="menu-item-btn" id="nav-feedback-btn">Feedback</button>
+    </nav>
+  </div>
+
+  <!-- Random 3:4 Floating Media (videos/v4.mp4 - videos/v9.mp3) -->
+  <div class="floating-3x4-video" id="float-video-box">
+    <video id="float-video-el" muted playsinline preload="metadata"></video>
+  </div>
+
+  <!-- Bottom Dock: Small Relax Timer + Timer & Home Buttons + Tired Student English Quote -->
+  <div class="relax-bottom-dock">
+    <div class="mini-relax-box" id="mini-relax-box">
+      <span class="mini-relax-digits" id="relax-timer-digits">00:00</span>
+      <a href="timer.html" class="dock-nav-btn">Timer</a>
+      <a href="index.html" class="dock-nav-btn home-btn">Home</a>
+    </div>
+    <p class="tired-student-quote" id="tired-student-quote">
+      "Even after hours of deep study, resting your mind is part of moving forward."
+    </p>
+  </div>
+
+  <!-- 1. Initial Relax Music Selection Modal (No Time Asked on Open) -->
+  <div class="modal-backdrop open" id="relax-music-setup-modal">
+    <div class="modal-card">
+      <div class="motivation-badge">"Breathe slow — your mind has worked hard today."</div>
+      <h2 class="modal-title">Choose Relaxing Music</h2>
+      <div class="field-box">
+        <label for="relax-music-select">Select Music (01 – 30)</label>
+        <select id="relax-music-select"></select>
+      </div>
+      <button type="button" class="primary-action-btn" id="btn-enter-relax">Start Relaxing</button>
+    </div>
+  </div>
+
+  <!-- 2. Customize Window (Opens Directly on Click) -->
+  <div class="modal-backdrop top-layer" id="customize-window-modal">
+    <div class="modal-card wide-card">
+      <button type="button" class="modal-close" id="close-customize-x-btn">&times;</button>
+      <h2 class="modal-title">Customize Theme &amp; Neon</h2>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Neon Light Palette</span>
+        <div class="swatch-row" id="neon-swatch-row">
+          <button type="button" class="swatch-pill" data-neon="cyanMint"><span class="color-dot" style="background:#00f3ff;"></span>Cyan Mint</button>
+          <button type="button" class="swatch-pill" data-neon="bloodCrimson"><span class="color-dot" style="background:#ff1e42;"></span>Crimson</button>
+          <button type="button" class="swatch-pill" data-neon="royalGold"><span class="color-dot" style="background:#ffd700;"></span>Royal Gold</button>
+          <button type="button" class="swatch-pill" data-neon="mysticViolet"><span class="color-dot" style="background:#c84bff;"></span>Violet</button>
+          <button type="button" class="swatch-pill" data-neon="emeraldMist"><span class="color-dot" style="background:#00ff88;"></span>Emerald</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Background Color Tone</span>
+        <div class="swatch-row" id="bg-swatch-row">
+          <button type="button" class="swatch-pill" data-bg="deepPool">Deep Pool</button>
+          <button type="button" class="swatch-pill" data-bg="obsidianVoid">Obsidian</button>
+          <button type="button" class="swatch-pill" data-bg="mistwoodForest">Mistwood</button>
+          <button type="button" class="swatch-pill" data-bg="crimsonShadow">Shadow</button>
+          <button type="button" class="swatch-pill" data-bg="starlightIndigo">Indigo</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Ambient Animation</span>
+        <div class="swatch-row" id="anim-swatch-row">
+          <button type="button" class="swatch-pill" data-anim="stars">Stars</button>
+          <button type="button" class="swatch-pill" data-anim="fireflies">Fireflies</button>
+          <button type="button" class="swatch-pill" data-anim="snow">Mist Snow</button>
+          <button type="button" class="swatch-pill" data-anim="embers">Embers</button>
+          <button type="button" class="swatch-pill" data-anim="off">Off</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Stage &amp; Frame Style</span>
+        <div class="swatch-row" id="layout-swatch-row">
+          <button type="button" class="swatch-pill" data-layout="rounded">Rounded</button>
+          <button type="button" class="swatch-pill" data-layout="orb">Soft Orb</button>
+          <button type="button" class="swatch-pill" data-layout="sharp">Sharp</button>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Neon Glow Intensity (<span id="glow-val-label">100%</span>)</span>
+        <div class="range-row">
+          <input type="range" id="custom-glow-range" min="25" max="160" value="100" />
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <span class="custom-section-label">Particle Density (<span id="density-val-label">120</span>)</span>
+        <div class="range-row">
+          <input type="range" id="custom-density-range" min="20" max="220" value="120" />
+        </div>
+      </div>
+
+      <button type="button" class="primary-action-btn" id="save-customize-btn">Apply &amp; Save</button>
+      <button type="button" class="secondary-btn" id="close-customize-btn">Close</button>
+    </div>
+  </div>
+
+  <!-- 3. Audio Controller Modal (Matching Timer & Index) -->
+  <div class="modal-backdrop top-layer" id="modal-audio">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="close-audio-modal-btn">&times;</button>
+      <h2 class="modal-title">Background Audio &amp; SFX</h2>
+
+      <div class="audio-controls-top">
+        <button type="button" class="audio-ctrl-btn" id="btn-mute">Mute</button>
+        <button type="button" class="audio-ctrl-btn active" id="btn-rotate">Rotate: ON</button>
+      </div>
+
+      <!-- Independent Music Volume Slider -->
+      <div class="volume-box">
+        <span class="volume-label">🎵 Music</span>
+        <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="80" />
+        <span class="volume-val" id="volume-val">80%</span>
+      </div>
+
+      <!-- Independent Sound Effects Volume Slider -->
+      <div class="volume-box">
+        <span class="volume-label">🌿 SFX</span>
+        <input type="range" id="sfx-volume-slider" class="volume-slider" min="0" max="100" value="75" />
+        <span class="volume-val" id="sfx-volume-val">75%</span>
+      </div>
+
+      <!-- Looping Sound Effects (Repeats single track continuously) -->
+      <div class="sfx-section">
+        <div class="sfx-heading">Sound Effects (Loop Single Track)</div>
+        <div class="sfx-grid" id="sfx-grid"></div>
+      </div>
+
+      <div class="track-list" id="track-list"></div>
+      <button type="button" class="secondary-btn" id="stop-audio-btn">Stop Audio</button>
+    </div>
+  </div>
+
+  <!-- 4. Relax-Specific About Modal -->
+  <div class="modal-backdrop top-layer" id="about-modal">
+    <div class="modal-card">
+      <h2 class="modal-title">About Relaxing Sanctuary</h2>
+      <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 18px;">
+        Created for students unwinding after focused study sessions. Enjoy clear sanctuary views, gentle ambient sound, and calm pacing without any mist or countdown pressure.
+      </p>
+      <button type="button" class="primary-action-btn" id="close-about-btn">Close</button>
+    </div>
+  </div>
+
+  <div id="toast">
+    <span id="toast-msg"></span>
+    <a href="shop.html" id="toast-shop-link" style="display:none;">Shop</a>
+  </div>
+
+  <script>
+    /* =========================================
+       1. LOAD & APPLY SAVED CUSTOM THEME
+    ========================================= */
+    const NEON_THEMES = {
+      cyanMint: { cyan: '#00f3ff', cyanRgb: '0, 243, 255', mint: '#00ffa3', mintRgb: '0, 255, 163', purple: '#b537f2', purpleRgb: '181, 55, 242' },
+      bloodCrimson: { cyan: '#ff1e42', cyanRgb: '255, 30, 66', mint: '#ff9500', mintRgb: '255, 149, 0', purple: '#a80028', purpleRgb: '168, 0, 40' },
+      royalGold: { cyan: '#ffd700', cyanRgb: '255, 215, 0', mint: '#ff9d00', mintRgb: '255, 157, 0', purple: '#ff6a00', purpleRgb: '255, 106, 0' },
+      mysticViolet: { cyan: '#c84bff', cyanRgb: '200, 75, 255', mint: '#00d4ff', mintRgb: '0, 212, 255', purple: '#7928ca', purpleRgb: '121, 40, 202' },
+      emeraldMist: { cyan: '#00ff88', cyanRgb: '0, 255, 136', mint: '#8cffda', mintRgb: '140, 255, 218', purple: '#00a86b', purpleRgb: '0, 168, 107' }
+    };
+
+    const BG_THEMES = {
+      deepPool: { top: '#0b1630', deep: '#040711' },
+      obsidianVoid: { top: '#0d0f14', deep: '#020204' },
+      mistwoodForest: { top: '#08241e', deep: '#020b09' },
+      crimsonShadow: { top: '#24070e', deep: '#080103' },
+      starlightIndigo: { top: '#170d36', deep: '#050212' }
+    };
+
+    const DEFAULT_THEME = {
+      neon: 'cyanMint',
+      bg: 'deepPool',
+      anim: 'stars',
+      layout: 'rounded',
+      glow: 100,
+      density: 120
+    };
+
+    let activeTheme = { ...DEFAULT_THEME };
+    try {
+      const saved = localStorage.getItem('lumen_custom_theme_v1');
+      if (saved) activeTheme = { ...DEFAULT_THEME, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function applyThemeVars() {
+      const root = document.documentElement;
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const bg = BG_THEMES[activeTheme.bg] || BG_THEMES.deepPool;
+
+      root.style.setProperty('--neon-cyan', neon.cyan);
+      root.style.setProperty('--neon-cyan-rgb', neon.cyanRgb);
+      root.style.setProperty('--neon-mint', neon.mint);
+      root.style.setProperty('--neon-mint-rgb', neon.mintRgb);
+      root.style.setProperty('--neon-purple', neon.purple);
+      root.style.setProperty('--neon-purple-rgb', neon.purpleRgb);
+      root.style.setProperty('--bg-top', bg.top);
+      root.style.setProperty('--bg-deep', bg.deep);
+      root.style.setProperty('--glow-mult', (activeTheme.glow / 100).toFixed(2));
+
+      if (activeTheme.layout === 'orb') {
+        root.style.setProperty('--frame-radius', '40px');
+      } else if (activeTheme.layout === 'sharp') {
+        root.style.setProperty('--frame-radius', '6px');
+      } else {
+        root.style.setProperty('--frame-radius', '26px');
+      }
+    }
+
+    applyThemeVars();
+
+    /* =========================================
+       2. CUSTOM BACKGROUND ANIMATION PARTICLES
+    ========================================= */
+    const customCanvas = document.getElementById('custom-canvas');
+    const cCtx = customCanvas.getContext('2d');
+    let customParticles = [];
+
+    function initCustomParticles() {
+      customCanvas.width = window.innerWidth;
+      customCanvas.height = window.innerHeight;
+      if (activeTheme.anim === 'off') {
+        customParticles = [];
+        cCtx.clearRect(0, 0, customCanvas.width, customCanvas.height);
+        return;
+      }
+      const neon = NEON_THEMES[activeTheme.neon] || NEON_THEMES.cyanMint;
+      const count = Math.min(220, activeTheme.density || 120);
+
+      customParticles = Array.from({ length: count }, () => ({
+        x: Math.random() * customCanvas.width,
+        y: Math.random() * customCanvas.height,
+        r: Math.random() * 2 + 0.5,
+        alpha: Math.random() * 0.8 + 0.15,
+        speed: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+        vx: activeTheme.anim === 'snow' || activeTheme.anim === 'fireflies' ? (Math.random() - 0.5) * 0.5 : 0,
+        vy: activeTheme.anim === 'embers' ? -(Math.random() * 1 + 0.3) : (activeTheme.anim === 'snow' ? Math.random() * 0.7 + 0.25 : -(Math.random() * 0.15 + 0.03)),
+        color: Math.random() < 0.35 ? neon.cyan : (Math.random() < 0.3 ? neon.mint : '#ffffff'),
+        glow: activeTheme.anim === 'fireflies' || activeTheme.anim === 'embers'
+      }));
+    }
+
+    function loopCustomParticles() {
+      cCtx.clearRect(0, 0, customCanvas.width, customCanvas.height);
+      if (activeTheme.anim !== 'off') {
+        for (const p of customParticles) {
+          p.alpha += p.speed;
+          if (p.alpha >= 1 || p.alpha <= 0.12) p.speed *= -1;
+          p.x = (p.x + p.vx + customCanvas.width) % customCanvas.width;
+          p.y = (p.y + p.vy + customCanvas.height) % customCanvas.height;
+          cCtx.beginPath();
+          cCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          cCtx.fillStyle = p.color;
+          cCtx.globalAlpha = Math.max(0.1, Math.min(1, p.alpha));
+          if (p.glow) {
+            cCtx.shadowBlur = 8;
+            cCtx.shadowColor = p.color;
+          } else {
+            cCtx.shadowBlur = 0;
+          }
+          cCtx.fill();
+        }
+        cCtx.shadowBlur = 0;
+        cCtx.globalAlpha = 1;
+      }
+      requestAnimationFrame(loopCustomParticles);
+    }
+
+    initCustomParticles();
+    loopCustomParticles();
+    window.addEventListener('resize', initCustomParticles);
+
+    /* =========================================
+       3. ALWAYS-VISIBLE 4:3 IMAGES (images/r1.jpeg - images/r17.jpeg)
+    ========================================= */
+    const bgStage = document.getElementById('bg-4x3-stage');
+    const bgAmbient = document.getElementById('bg-ambient-fill');
+    const totalRelaxImages = 17;
+    const relaxImageElements = [];
+    let currentRelaxImgIndex = Math.floor(Math.random() * totalRelaxImages);
+
+    for (let i = 1; i <= totalRelaxImages; i++) {
+      const img = document.createElement('img');
+      img.src = `images/r${i}.jpeg`;
+      img.alt = `LUMEN Relax View ${i}`;
+      img.loading = 'eager';
+      bgStage.appendChild(img);
+      relaxImageElements.push(img);
+    }
+
+    function setRelaxBackgroundImage(idx) {
+      currentRelaxImgIndex = ((idx % totalRelaxImages) + totalRelaxImages) % totalRelaxImages;
+      relaxImageElements.forEach((el, i) => {
+        el.classList.toggle('active', i === currentRelaxImgIndex);
+      });
+      bgAmbient.style.backgroundImage = `url('images/r${currentRelaxImgIndex + 1}.jpeg')`;
+    }
+
+    setRelaxBackgroundImage(currentRelaxImgIndex);
+
+    setInterval(() => {
+      setRelaxBackgroundImage(currentRelaxImgIndex + 1);
+    }, 22000);
+
+    /* =========================================
+       4. SHARED AUDIO CONTROLLER (MATCHING TIMER & INDEX)
+    ========================================= */
+    const trackNames = [
+      "Mist Drift",
+      "Starlight Pulse",
+      "Deep Echo",
+      "Quiet Horizon",
+      "Night Glow",
+      "Soft Current",
+      "Silver Canopy",
+      "Stillness Wave",
+      "Dawn Whisper",
+      "Lumen Tide",
+      "Emerald Hollow",
+      "Velvet Dusk",
+      "Celestial Rain",
+      "Amber Lantern",
+      "Frostpine Breeze",
+      "Moonlit Brook",
+      "Echoing Stone",
+      "Crystal Dew",
+      "Shadowed Fern",
+      "Astral Drift",
+      "Silent Reverie",
+      "Golden Moss",
+      "Midnight Ripple",
+      "Distant Chime",
+      "Foggy Ridge",
+      "Aurora Veil",
+      "Quiet Pulse",
+      "Ancient Root",
+      "Starfall Calm",
+      "Eternal Sanctuary"
+    ];
+
+    const tracks = trackNames.map((title, i) => ({
+      index: i,
+      id: i + 1,
+      count: String(i + 1).padStart(2, '0'),
+      title: title.trim(),
+      file: `audio/h${i + 1}.mp3`
+    }));
+
+    const SOUND_EFFECT_ITEMS = [
+      { id: 'audio/s1.mp3', label: 'Wind Chime' },
+      { id: 'audio/s2.mp3', label: 'Singing Bowl' },
+      { id: 'audio/s3.mp3', label: 'Soft Rain' },
+      { id: 'audio/s4.mp3', label: 'Forest Canopy' },
+      { id: 'audio/s5.mp3', label: 'Beach Sound' }
+    ];
+
+    let unlockedSounds = [];
+    try {
+      const savedUnlocked = JSON.parse(localStorage.getItem('lumen_unlocked_sounds_v1') || '[]');
+      if (Array.isArray(savedUnlocked)) unlockedSounds = savedUnlocked;
+    } catch (e) {}
+
+    const dotsBtn = document.getElementById('btn-dots-menu');
+    const bgAudio = document.getElementById('bg-audio');
+    const sfxAudio = document.getElementById('sfx-audio');
+    const relaxMusicSelect = document.getElementById('relax-music-select');
+    const trackListEl = document.getElementById('track-list');
+    const sfxGridEl = document.getElementById('sfx-grid');
+    const muteBtn = document.getElementById('btn-mute');
+    const rotateBtn = document.getElementById('btn-rotate');
+    const volumeSlider = document.getElementById('volume-slider');
+    const volumeVal = document.getElementById('volume-val');
+    const sfxVolumeSlider = document.getElementById('sfx-volume-slider');
+    const sfxVolumeVal = document.getElementById('sfx-volume-val');
+    const audioModal = document.getElementById('modal-audio');
+
+    let currentAudioId = 0;
+    let currentTrackIndex = 0;
+    let isRotateMode = true;
+    let isPlaying = false;
+    let savedVolume = 0.8;
+    let activeSfxId = null;
+
+    bgAudio.volume = savedVolume;
+    sfxAudio.volume = Number(sfxVolumeSlider.value) / 100;
+    sfxAudio.loop = true;
+
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '0';
+    noneOpt.textContent = 'No Audio';
+    relaxMusicSelect.appendChild(noneOpt);
+
+    tracks.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = String(t.id);
+      opt.textContent = `${t.count} • ${t.title}`;
+      relaxMusicSelect.appendChild(opt);
+    });
+
+    function syncVolumeUI() {
+      const pct = bgAudio.muted ? 0 : Math.round(bgAudio.volume * 100);
+      volumeSlider.value = pct;
+      volumeVal.textContent = `${pct}%`;
+      sfxVolumeVal.textContent = `${sfxVolumeSlider.value}%`;
+    }
+
+    function updateAudioLabels() {
+      const isMutedNow = bgAudio.muted || bgAudio.volume === 0;
+      muteBtn.textContent = isMutedNow ? 'Unmute' : 'Mute';
+      muteBtn.classList.toggle('muted', isMutedNow);
+
+      rotateBtn.textContent = isRotateMode ? 'Rotate: ON' : 'Rotate: OFF';
+      rotateBtn.classList.toggle('active', isRotateMode);
+
+      dotsBtn.classList.toggle('audio-playing', isPlaying && !isMutedNow);
+    }
+
+    volumeSlider.addEventListener('input', () => {
+      const pct = Number(volumeSlider.value);
+      bgAudio.volume = pct / 100;
+      if (pct > 0) {
+        savedVolume = pct / 100;
+        bgAudio.muted = false;
+      } else {
+        bgAudio.muted = true;
+      }
+      volumeVal.textContent = `${pct}%`;
+      syncVolumeUI();
+      updateAudioLabels();
+    });
+
+    sfxVolumeSlider.addEventListener('input', () => {
+      const pct = Number(sfxVolumeSlider.value);
+      sfxAudio.volume = pct / 100;
+      sfxVolumeVal.textContent = `${pct}%`;
+    });
+
+    function renderSfxButtons() {
+      sfxGridEl.innerHTML = '';
+      SOUND_EFFECT_ITEMS.forEach(item => {
+        const unlocked = unlockedSounds.includes(item.id);
+        const playing = activeSfxId === item.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sfx-chip-btn ${unlocked ? '' : 'locked'} ${playing ? 'playing' : ''}`;
+        btn.innerHTML = `<span>${item.label}</span><span>${unlocked ? (playing ? '⏹' : '▶') : '🔒'}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (!unlocked) {
+            showToast(`"${item.label}" is locked! Get it in the Shop.`, true);
+            return;
+          }
+          if (activeSfxId === item.id) {
+            sfxAudio.pause();
+            activeSfxId = null;
+          } else {
+            activeSfxId = item.id;
+            sfxAudio.src = item.id;
+            sfxAudio.loop = true;
+            sfxAudio.play().catch(() => {});
+          }
+          renderSfxButtons();
+        });
+
+        sfxGridEl.appendChild(btn);
+      });
+    }
+
+    function renderTrackList() {
+      trackListEl.innerHTML = '';
+      tracks.forEach((t, idx) => {
+        const item = document.createElement('div');
+        const active = isPlaying && currentTrackIndex === idx;
+        item.className = 'track-item' + (active ? ' playing' : '');
+        item.innerHTML = `
+          <span><span class="track-count">${t.count}</span>${t.title}</span>
+          <span>${active ? '●' : '▶'}</span>
+        `;
+        item.addEventListener('click', () => playTrack(idx, true));
+        trackListEl.appendChild(item);
+      });
+    }
+
+    function stopAudioFile() {
+      currentAudioId = 0;
+      isPlaying = false;
+      relaxMusicSelect.value = '0';
+      bgAudio.pause();
+      bgAudio.removeAttribute('src');
+      bgAudio.load();
+      renderTrackList();
+      syncVolumeUI();
+      updateAudioLabels();
+    }
+
+    function playTrack(idx, notifyToast = false) {
+      if (idx < 0 || idx >= tracks.length) return;
+      currentTrackIndex = idx;
+      currentAudioId = tracks[idx].id;
+      relaxMusicSelect.value = String(currentAudioId);
+
+      bgAudio.onerror = () => {
+        if (notifyToast) showToast(`Missing file: ${tracks[idx].file}`);
+      };
+
+      bgAudio.src = tracks[idx].file;
+      bgAudio.load();
+      bgAudio.currentTime = 0;
+      bgAudio.play().then(() => {
+        isPlaying = true;
+        renderTrackList();
+        syncVolumeUI();
+        updateAudioLabels();
+        if (notifyToast) {
+          showToast(`Playing ${tracks[idx].count} • ${tracks[idx].title}`);
+        }
+      }).catch(() => {
+        renderTrackList();
+        syncVolumeUI();
+        updateAudioLabels();
+      });
+    }
+
+    function playAudioFile(trackId, notifyToast = false) {
+      const numId = parseInt(trackId, 10) || 0;
+      if (numId === 0) {
+        stopAudioFile();
+        return;
+      }
+      playTrack(numId - 1, notifyToast);
+    }
+
+    bgAudio.addEventListener('ended', () => {
+      if (isRotateMode) {
+        const nextIdx = (currentTrackIndex + 1) % tracks.length;
+        playTrack(nextIdx, false);
+      } else {
+        bgAudio.currentTime = 0;
+        bgAudio.play().catch(() => {});
+      }
+    });
+
+    muteBtn.addEventListener('click', () => {
+      if (!bgAudio.muted && bgAudio.volume > 0) {
+        savedVolume = bgAudio.volume;
+        bgAudio.muted = true;
+      } else {
+        bgAudio.muted = false;
+        bgAudio.volume = savedVolume > 0 ? savedVolume : 0.8;
+      }
+      syncVolumeUI();
+      updateAudioLabels();
+    });
+
+    rotateBtn.addEventListener('click', () => {
+      isRotateMode = !isRotateMode;
+      updateAudioLabels();
+    });
+
+    document.getElementById('nav-audio-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      syncVolumeUI();
+      updateAudioLabels();
+      renderSfxButtons();
+      renderTrackList();
+      audioModal.classList.add('open');
+    });
+
+    document.getElementById('stop-audio-btn').addEventListener('click', () => {
+      stopAudioFile();
+      sfxAudio.pause();
+      activeSfxId = null;
+      renderSfxButtons();
+      showToast('Audio stopped');
+    });
+
+    document.getElementById('close-audio-modal-btn').addEventListener('click', () => {
+      audioModal.classList.remove('open');
+    });
+
+    audioModal.addEventListener('click', (e) => {
+      if (e.target === audioModal) {
+        audioModal.classList.remove('open');
+      }
+    });
+
+    syncVolumeUI();
+    updateAudioLabels();
+    renderTrackList();
+    renderSfxButtons();
+
+    /* =========================================
+       5. COLLAPSIBLE MENU, DIRECT CUSTOMIZE & DIRECT FEEDBACK (NO POPUP)
+    ========================================= */
+    const navMenu = document.getElementById('collapsible-nav');
+    const customizeModal = document.getElementById('customize-window-modal');
+    const aboutModal = document.getElementById('about-modal');
+    const FEEDBACK_FORM_URL = 'https://forms.gle/szoaYVybZjb8mFTv8';
+
+    dotsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      navMenu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!navMenu.contains(e.target) && e.target !== dotsBtn) {
+        navMenu.classList.remove('open');
+      }
+    });
+
+    let toastTimer;
+    function showToast(msg, showShopLink = false) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-shop-link').style.display = showShopLink ? 'inline' : 'none';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    document.getElementById('nav-about-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      aboutModal.classList.add('open');
+    });
+    document.getElementById('close-about-btn').addEventListener('click', () => {
+      aboutModal.classList.remove('open');
+    });
+
+    document.getElementById('nav-share-btn').addEventListener('click', async () => {
+      navMenu.classList.remove('open');
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'LUMEN — Relaxing Sanctuary', url: window.location.href });
+          showToast('Shared');
+          return;
+        } catch (e) {}
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(window.location.href).catch(() => {});
+      }
+      showToast('Link copied');
+    });
+
+    document.getElementById('nav-customize-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      syncCustomizeModalUI();
+      customizeModal.classList.add('open');
+    });
+
+    document.getElementById('nav-feedback-btn').addEventListener('click', () => {
+      navMenu.classList.remove('open');
+      window.open(FEEDBACK_FORM_URL, '_blank', 'noopener,noreferrer');
+    });
+
+    /* =========================================
+       6. CUSTOMIZE WINDOW LOGIC
+    ========================================= */
+    const glowRange = document.getElementById('custom-glow-range');
+    const glowLabel = document.getElementById('glow-val-label');
+    const densityRange = document.getElementById('custom-density-range');
+    const densityLabel = document.getElementById('density-val-label');
+
+    function syncCustomizeModalUI() {
+      document.querySelectorAll('#neon-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.neon === activeTheme.neon);
+      });
+      document.querySelectorAll('#bg-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.bg === activeTheme.bg);
+      });
+      document.querySelectorAll('#anim-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.anim === activeTheme.anim);
+      });
+      document.querySelectorAll('#layout-swatch-row .swatch-pill').forEach(pill => {
+        pill.classList.toggle('selected', pill.dataset.layout === activeTheme.layout);
+      });
+      glowRange.value = activeTheme.glow || 100;
+      glowLabel.textContent = `${glowRange.value}%`;
+      densityRange.value = activeTheme.density || 120;
+      densityLabel.textContent = `${densityRange.value}`;
+    }
+
+    document.querySelectorAll('#neon-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.neon = pill.dataset.neon;
+        applyThemeVars();
+        initCustomParticles();
+        syncCustomizeModalUI();
+      });
+    });
+
+    document.querySelectorAll('#bg-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.bg = pill.dataset.bg;
+        applyThemeVars();
+        syncCustomizeModalUI();
+      });
+    });
+
+    document.querySelectorAll('#anim-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.anim = pill.dataset.anim;
+        initCustomParticles();
+        syncCustomizeModalUI();
+      });
+    });
+
+    document.querySelectorAll('#layout-swatch-row .swatch-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeTheme.layout = pill.dataset.layout;
+        applyThemeVars();
+        syncCustomizeModalUI();
+      });
+    });
+
+    glowRange.addEventListener('input', () => {
+      activeTheme.glow = parseInt(glowRange.value, 10) || 100;
+      glowLabel.textContent = `${activeTheme.glow}%`;
+      applyThemeVars();
+    });
+
+    densityRange.addEventListener('input', () => {
+      activeTheme.density = parseInt(densityRange.value, 10) || 120;
+      densityLabel.textContent = `${densityRange.value}`;
+      initCustomParticles();
+    });
+
+    document.getElementById('save-customize-btn').addEventListener('click', () => {
+      try {
+        localStorage.setItem('lumen_custom_theme_v1', JSON.stringify(activeTheme));
+      } catch (e) {}
+      applyThemeVars();
+      initCustomParticles();
+      customizeModal.classList.remove('open');
+      showToast('Theme applied & saved');
+    });
+
+    document.getElementById('close-customize-btn').addEventListener('click', () => {
+      customizeModal.classList.remove('open');
+    });
+
+    document.getElementById('close-customize-x-btn').addEventListener('click', () => {
+      customizeModal.classList.remove('open');
+    });
+
+    /* =========================================
+       7. RANDOM 3:4 FLOATING MEDIA (videos/v4.mp4 - videos/v9.mp3)
+    ========================================= */
+    const floatBox = document.getElementById('float-video-box');
+    const floatVidEl = document.getElementById('float-video-el');
+    const relaxMediaSources = [
+      'videos/v4.mp4',
+      'videos/v5.mp4',
+      'videos/v6.mp4',
+      'videos/v7.mp4',
+      'videos/v8.mp4',
+      'videos/v9.mp3'
+    ];
+
+    let relaxActive = false;
+    let floatShowTimer = null;
+    let floatHideTimer = null;
+    let nextMediaIdx = 0;
+
+    function hideFloatingMedia() {
+      floatBox.classList.remove('visible');
+      setTimeout(() => {
+        if (!floatBox.classList.contains('visible')) {
+          floatVidEl.pause();
+        }
+      }, 600);
+    }
+
+    function triggerRandomRelaxMedia() {
+      if (!relaxActive) return;
+
+      const src = relaxMediaSources[nextMediaIdx % relaxMediaSources.length];
+      nextMediaIdx++;
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const boxW = floatBox.offsetWidth || 160;
+      const boxH = floatBox.offsetHeight || 213;
+
+      const zones = [
+        { left: 16, top: Math.max(70, vh * 0.14) },
+        { left: Math.max(16, vw - boxW - 16), top: Math.max(70, vh * 0.16) },
+        { left: 20, top: Math.max(70, vh * 0.44) },
+        { left: Math.max(16, vw - boxW - 20), top: Math.max(70, vh * 0.46) }
+      ];
+      const chosen = zones[Math.floor(Math.random() * zones.length)];
+
+      floatBox.style.left = `${chosen.left}px`;
+      floatBox.style.top = `${chosen.top}px`;
+
+      floatVidEl.src = src;
+      floatVidEl.currentTime = 0;
+      floatVidEl.play().catch(() => {});
+      floatBox.classList.add('visible');
+
+      const visibleDuration = 4200 + Math.random() * 2400;
+      clearTimeout(floatHideTimer);
+      floatHideTimer = setTimeout(() => {
+        hideFloatingMedia();
+        scheduleNextRelaxMedia();
+      }, visibleDuration);
+    }
+
+    function scheduleNextRelaxMedia() {
+      clearTimeout(floatShowTimer);
+      if (!relaxActive) return;
+      const delay = 4500 + Math.random() * 6000;
+      floatShowTimer = setTimeout(triggerRandomRelaxMedia, delay);
+    }
+
+    /* =========================================
+       8. SMALL RELAX TIMER + EVERY 5 MIN (300s) SOFT RED TINT & LARGE TIME FOR 5 SECONDS
+    ========================================= */
+    const relaxDigitsEl = document.getElementById('relax-timer-digits');
+    const miniRelaxBox = document.getElementById('mini-relax-box');
+    const setupModal = document.getElementById('relax-music-setup-modal');
+
+    let relaxElapsedSeconds = 0;
+    let relaxClockInterval = null;
+    let redPulseHideTimeout = null;
+
+    function formatRelaxClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function triggerFiveMinuteSoftRedHighlight() {
+      clearTimeout(redPulseHideTimeout);
+      document.documentElement.style.setProperty('--red-pulse-alpha', '1');
+      miniRelaxBox.classList.add('five-min-highlight');
+
+      redPulseHideTimeout = setTimeout(() => {
+        document.documentElement.style.setProperty('--red-pulse-alpha', '0');
+        miniRelaxBox.classList.remove('five-min-highlight');
+      }, 5000);
+    }
+
+    function startRelaxSession() {
+      if (relaxActive) return;
+      relaxActive = true;
+      scheduleNextRelaxMedia();
+
+      relaxClockInterval = setInterval(() => {
+        relaxElapsedSeconds++;
+        relaxDigitsEl.textContent = formatRelaxClock(relaxElapsedSeconds);
+
+        if (relaxElapsedSeconds > 0 && relaxElapsedSeconds % 300 === 0) {
+          triggerFiveMinuteSoftRedHighlight();
+        }
+      }, 1000);
+    }
+
+    document.getElementById('btn-enter-relax').addEventListener('click', () => {
+      const chosenId = parseInt(relaxMusicSelect.value, 10) || 0;
+      if (chosenId > 0) {
+        playAudioFile(chosenId, true);
+      } else {
+        stopAudioFile();
+      }
+      setupModal.classList.remove('open');
+      startRelaxSession();
+    });
+
+    /* =========================================
+       9. TIRED STUDENT ENGLISH QUOTES AT BOTTOM
+    ========================================= */
+    const tiredStudentQuotes = [
+      '"Even after hours of deep study, resting your mind is part of moving forward."',
+      '"Tired eyes and a heavy mind mean you tried today — take a breath and let go."',
+      '"You do not have to solve tomorrow tonight; rest well and return clearer."',
+      '"Pause the books for a while — calm recovery keeps your effort alive."',
+      '"Hard study builds strength, and quiet rest lets wisdom settle in."'
+    ];
+
+    const quoteEl = document.getElementById('tired-student-quote');
+    quoteEl.textContent = tiredStudentQuotes[Math.floor(Math.random() * tiredStudentQuotes.length)];
+  </script>
+</body>
+</html>
