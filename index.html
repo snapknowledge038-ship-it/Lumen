@@ -4,19 +4,2252 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LUMEN — Quiet Focus. Living Worlds.</title>
+
+  <!-- Standard SEO & Social Share Meta Tags -->
+  <meta name="description" content="LUMEN is a calm, dark-mode focus web application shaped by light, quiet depth, time, memory, and steady personal growth. Designed for solo deep work across Mistwood Sanctuary, Bioluminescent Grove, and Ancient Ruins." />
+
+  <!-- Open Graph (WhatsApp, Telegram, Facebook, LinkedIn Preview) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LUMEN" />
+  <meta property="og:title" content="LUMEN — Quiet Focus. Living Worlds." />
+  <meta property="og:description" content="LUMEN is a calm, dark-mode focus web application shaped by light, quiet depth, time, memory, and steady personal growth. Designed for solo deep work across Mistwood Sanctuary, Bioluminescent Grove, and Ancient Ruins." />
+  <!-- Replace the URL below with your live hosted URL ending in /images/logo.jpg -->
+  <meta property="og:image" content="https://example.com/images/logo.jpg" />
+  <meta property="og:image:secure_url" content="https://example.com/images/logo.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:alt" content="LUMEN Logo" />
+
+  <!-- Twitter / X Preview -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LUMEN — Quiet Focus. Living Worlds." />
+  <meta name="twitter:description" content="LUMEN is a calm, dark-mode focus web application shaped by light, quiet depth, time, memory, and steady personal growth." />
+  <meta name="twitter:image" content="https://example.com/images/logo.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
-    body { margin: 0; font-family: sans-serif; background: #040711; color: #eaf6ff; display: grid; place-items: center; min-height: 100vh; text-align: center; }
-    .box { padding: 2rem; border: 1px solid #00f3ff55; border-radius: 16px; background: #0a1022; }
-    a { display: inline-block; margin: 6px; padding: 10px 16px; border-radius: 8px; background: #00f3ff; color: #040711; text-decoration: none; font-weight: 700; }
+    :root {
+      --bg-deep: #040711;
+      --bg-top: #0b1630;
+      --bg-panel: rgba(10, 16, 34, 0.78);
+      --neon-cyan: #00f3ff;
+      --neon-mint: #00ffa3;
+      --neon-purple: #b537f2;
+      --neon-cyan-rgb: 0, 243, 255;
+      --neon-mint-rgb: 0, 255, 163;
+      --neon-purple-rgb: 181, 55, 242;
+      --glow-mult: 1;
+      --frame-radius: 26px;
+      --text-main: #eaf6ff;
+      --text-muted: #8ea8c3;
+      --border-glow: rgba(var(--neon-cyan-rgb), 0.35);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, var(--bg-top) 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: background 0.5s ease;
+    }
+
+    /* Always-on Background Particle Canvas */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Intro Splash Overlay (images/logo.jpg + LUMEN) */
+    #intro-splash {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 17, 0.96);
+      backdrop-filter: blur(10px);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    #intro-splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .neon-circle-frame {
+      width: 185px;
+      height: 185px;
+      border-radius: 50%;
+      padding: 5px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple), var(--neon-mint));
+      box-shadow:
+        0 0 calc(35px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.55),
+        0 0 calc(70px * var(--glow-mult)) rgba(var(--neon-purple-rgb), 0.35);
+      animation: pulseOrb 3s infinite ease-in-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .neon-circle-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      background: #060b19;
+    }
+
+    .lumen-brand-title {
+      font-family: 'Cinzel Decorative', 'Outfit', serif;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, var(--neon-cyan) 48%, var(--neon-mint) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 calc(16px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.5));
+      user-select: none;
+    }
+
+    .splash-title {
+      font-size: clamp(2.2rem, 7vw, 3.2rem);
+    }
+
+    .home-header-title {
+      font-size: clamp(2.2rem, 7vw, 3.3rem);
+      margin-top: 10px;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow:
+          0 0 calc(30px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.5),
+          0 0 calc(60px * var(--glow-mult)) rgba(var(--neon-purple-rgb), 0.3);
+      }
+      50% {
+        transform: scale(1.04);
+        box-shadow:
+          0 0 calc(45px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.7),
+          0 0 calc(85px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.45);
+      }
+    }
+
+    /* Compact Top Navigation Bar */
+    header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 12px 2px;
+    }
+
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 0 calc(20px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.15);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      color: #040711;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 calc(14px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.75);
+      font-weight: 600;
+    }
+
+    .nav-btn.audio-playing {
+      border-color: var(--neon-mint);
+      color: var(--neon-mint);
+      box-shadow: 0 0 calc(10px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.35);
+    }
+
+    .nav-btn.audio-playing:hover {
+      background: var(--neon-mint);
+      color: #040711;
+    }
+
+    .points-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.12);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.45);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .points-pill:hover {
+      transform: translateY(-1px) scale(1.03);
+      background: rgba(var(--neon-mint-rgb), 0.22);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 calc(14px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.45);
+    }
+
+    .nav-avatar-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--neon-mint);
+    }
+
+    /* Center Hero Workspace */
+    main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 20px 36px;
+      gap: 24px;
+    }
+
+    /* 3:4 Border Frame */
+    .video-frame-wrapper {
+      position: relative;
+      width: min(310px, 82vw);
+      aspect-ratio: 3 / 4;
+      border-radius: var(--frame-radius);
+      overflow: hidden;
+      border: 1.5px solid rgba(var(--neon-cyan-rgb), 0.55);
+      box-shadow:
+        0 0 calc(30px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.3),
+        0 0 calc(65px * var(--glow-mult)) rgba(var(--neon-purple-rgb), 0.22),
+        inset 0 0 calc(25px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.2);
+      background: #050a18;
+      transition: border-radius 0.4s ease, aspect-ratio 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .video-frame-wrapper.orb-mode {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+    }
+
+    .video-frame-wrapper video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transition: opacity 1.2s linear;
+    }
+
+    .video-frame-wrapper::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 20px rgba(4, 7, 17, 0.65);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Main 2 Action Buttons */
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      width: 100%;
+    }
+
+    .hero-btn {
+      position: relative;
+      min-width: 215px;
+      padding: 15px 26px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-align: center;
+      color: var(--text-main);
+      background: rgba(10, 18, 38, 0.85);
+      backdrop-filter: blur(10px);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .hero-btn.study {
+      border: 1.5px solid var(--neon-cyan);
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.28);
+    }
+
+    .hero-btn.study:hover {
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      transform: translateY(-3px);
+      box-shadow: 0 0 calc(28px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.65);
+    }
+
+    .hero-btn.relax {
+      border: 1.5px solid var(--neon-mint);
+      box-shadow: 0 0 calc(18px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.28);
+    }
+
+    .hero-btn.relax:hover {
+      background: rgba(var(--neon-mint-rgb), 0.16);
+      transform: translateY(-3px);
+      box-shadow: 0 0 calc(28px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.65);
+    }
+
+    /* Modals & Popups */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      background: rgba(11, 18, 38, 0.96);
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 0 calc(35px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.25);
+      text-align: center;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-card.wide-card {
+      max-width: 540px;
+    }
+
+    .modal-card::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal-card::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    /* Larger Modal Card for In-Page Feedback Form */
+    .modal-card.feedback-card {
+      max-width: 620px;
+      padding: 20px 18px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feedback-frame-wrap {
+      width: 100%;
+      height: min(68vh, 540px);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.25);
+      background: #ffffff;
+    }
+
+    .feedback-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--neon-cyan);
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Session Log Modal Styles */
+    .log-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.25);
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .log-list {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .log-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .log-list::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    .log-entry {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .log-entry.completed {
+      border-color: rgba(var(--neon-mint-rgb), 0.35);
+    }
+
+    .log-entry-title {
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .log-entry-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .log-pts-badge {
+      font-weight: 700;
+      color: var(--neon-mint);
+      white-space: nowrap;
+    }
+
+    /* =========================================
+       CUSTOMIZER MODAL STYLES
+    ========================================= */
+    .custom-section {
+      text-align: left;
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.16);
+    }
+
+    .custom-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--neon-cyan);
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(6, 11, 25, 0.8);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .swatch-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .swatch-btn.selected {
+      border-color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.14);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 0 12px rgba(var(--neon-mint-rgb), 0.25);
+    }
+
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .pill-option {
+      flex: 1;
+      min-width: 95px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(6, 11, 25, 0.8);
+      color: var(--text-muted);
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      text-align: center;
+    }
+
+    .pill-option:hover {
+      color: var(--text-main);
+      border-color: var(--neon-cyan);
+    }
+
+    .pill-option.selected {
+      background: var(--neon-cyan);
+      color: #040711;
+      border-color: var(--neon-cyan);
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(var(--neon-cyan-rgb), 0.45);
+    }
+
+    .custom-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn-apply {
+      flex: 2;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-mint));
+      color: #040711;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(var(--neon-mint-rgb), 0.4);
+      transition: 0.2s;
+    }
+
+    .btn-apply:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px rgba(var(--neon-mint-rgb), 0.7);
+    }
+
+    .btn-reset {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-reset:hover {
+      border-color: #ff5e7e;
+      color: #ff8fa3;
+    }
+
+    /* Home Button Large Circle Showcase */
+    .home-orb-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .home-orb-large {
+      width: min(295px, 75vw);
+      height: min(295px, 75vw);
+      border-radius: 50%;
+      padding: 6px;
+      background: linear-gradient(135deg, var(--neon-mint), var(--neon-cyan), var(--neon-purple));
+      box-shadow:
+        0 0 calc(45px * var(--glow-mult)) rgba(var(--neon-mint-rgb), 0.55),
+        0 0 calc(85px * var(--glow-mult)) rgba(var(--neon-cyan-rgb), 0.35);
+      animation: pulseOrb 3.5s infinite ease-in-out;
+    }
+
+    .home-orb-large img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      background: #060b19;
+    }
+
+    /* Audio Controller Window */
+    .audio-controls-top {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .audio-ctrl-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glow);
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .audio-ctrl-btn.active {
+      background: var(--neon-mint);
+      color: #040711;
+      border-color: var(--neon-mint);
+    }
+
+    .audio-ctrl-btn.muted {
+      background: rgba(255, 71, 105, 0.22);
+      border-color: #ff4769;
+      color: #ff8fa3;
+    }
+
+    /* Volume & Range Sliders */
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.22);
+    }
+
+    .volume-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--neon-cyan);
+      white-space: nowrap;
+      min-width: 72px;
+      text-align: left;
+    }
+
+    .volume-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(var(--neon-cyan-rgb), 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.8);
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      background: var(--neon-mint);
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.8);
+      cursor: pointer;
+    }
+
+    .volume-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    /* Locked Sound Effects Section inside Audio Modal */
+    .sfx-section {
+      text-align: left;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(var(--neon-mint-rgb), 0.22);
+    }
+
+    .sfx-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--neon-mint);
+      margin-bottom: 8px;
+    }
+
+    .sfx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 7px;
+    }
+
+    .sfx-chip-btn {
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 11, 25, 0.85);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      transition: 0.2s ease;
+    }
+
+    .sfx-chip-btn.locked {
+      opacity: 0.45;
+      filter: grayscale(88%) brightness(75%);
+    }
+
+    .sfx-chip-btn.locked:hover {
+      opacity: 0.72;
+      border-color: var(--neon-mint);
+    }
+
+    .sfx-chip-btn.playing {
+      border-color: var(--neon-mint);
+      background: rgba(var(--neon-mint-rgb), 0.16);
+      color: var(--neon-mint);
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(var(--neon-mint-rgb), 0.28);
+    }
+
+    .track-list {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      text-align: left;
+    }
+
+    .track-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .track-list::-webkit-scrollbar-thumb {
+      background: rgba(var(--neon-cyan-rgb), 0.35);
+      border-radius: 10px;
+    }
+
+    .track-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.2s;
+    }
+
+    .track-item:hover {
+      border-color: rgba(var(--neon-cyan-rgb), 0.4);
+      background: rgba(var(--neon-cyan-rgb), 0.08);
+    }
+
+    .track-item.playing {
+      border-color: var(--neon-cyan);
+      background: rgba(var(--neon-cyan-rgb), 0.16);
+      color: var(--neon-cyan);
+      font-weight: 600;
+    }
+
+    .track-count {
+      font-size: 0.78rem;
+      opacity: 0.75;
+      margin-right: 8px;
+      font-weight: 700;
+    }
+
+    /* Login & Profile Avatar Styles */
+    .auth-field {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.28);
+      background: rgba(5, 10, 24, 0.9);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .auth-field:focus {
+      border-color: var(--neon-mint);
+    }
+
+    .auth-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .avatar-group-label {
+      text-align: left;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--neon-cyan);
+      margin: 12px 0 8px;
+    }
+
+    .avatar-circle-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      justify-content: flex-start;
+    }
+
+    .avatar-circle-btn {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      padding: 0;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: #060b19;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .avatar-circle-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .avatar-circle-btn.selected {
+      border-color: var(--neon-mint);
+      box-shadow: 0 0 14px rgba(var(--neon-mint-rgb), 0.65);
+      transform: scale(1.06);
+    }
+
+    .avatar-circle-btn.locked img {
+      filter: grayscale(92%) brightness(45%) saturate(20%);
+    }
+
+    .avatar-circle-btn.locked::after {
+      content: '🔒';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(3, 6, 15, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(10, 18, 38, 0.96);
+      border: 1px solid var(--neon-mint);
+      color: var(--neon-mint);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      box-shadow: 0 0 20px rgba(var(--neon-mint-rgb), 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.3s ease;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    #toast a {
+      color: var(--neon-cyan);
+      font-weight: 700;
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>LUMEN</h1>
-    <p>Quiet Focus. Living Worlds.</p>
-    <a href="timer.html">Timer</a>
-    <a href="relax.html">Relax</a>
-    <a href="shop.html">Shop</a>
+
+  <!-- Background Particles Canvas -->
+  <canvas id="starfield"></canvas>
+
+  <!-- Opening Splash Screen (images/logo.jpg + LUMEN) -->
+  <div id="intro-splash">
+    <div class="neon-circle-frame">
+      <img src="images/logo.jpg" alt="LUMEN Logo" />
+    </div>
+    <div class="lumen-brand-title splash-title">LUMEN</div>
   </div>
+
+  <!-- Compact Top Navigation Bar & LUMEN Title Below Bar -->
+  <header>
+    <nav class="top-nav">
+      <button class="nav-btn" id="btn-home">Home</button>
+      <button class="nav-btn" id="btn-about">About</button>
+      <button class="nav-btn" id="btn-share">Share</button>
+      <button class="nav-btn" id="btn-audio">Audio</button>
+      <button class="nav-btn" id="btn-customize">Customize</button>
+      <a href="shop.html" class="nav-btn" id="btn-shop">Shop</a>
+      <button class="nav-btn" id="btn-feedback">Feedback</button>
+      <button type="button" class="points-pill" id="nav-points" title="View Session Log">🪙 0 pts</button>
+      <button class="nav-btn" id="btn-auth">Login</button>
+    </nav>
+    <h1 class="lumen-brand-title home-header-title">LUMEN</h1>
+  </header>
+
+  <!-- Main Center Section -->
+  <main>
+    <!-- 3:4 Seamless Looping Video Frame (videos/wave.mp4) -->
+    <div class="video-frame-wrapper" id="wave-box">
+      <video id="wave-vid-1" src="videos/wave.mp4" muted playsinline preload="auto"></video>
+      <video id="wave-vid-2" src="videos/wave.mp4" muted playsinline preload="auto" style="opacity: 0;"></video>
+    </div>
+
+    <!-- Two Main Section Buttons -->
+    <div class="action-buttons">
+      <a href="timer.html" class="hero-btn study">Study Timer</a>
+      <a href="relax.html" class="hero-btn relax">Relaxing Section</a>
+    </div>
+  </main>
+
+  <!-- Session Log Modal (Opened by clicking the Points pill) -->
+  <div class="modal-backdrop" id="modal-session-logs">
+    <div class="modal-card wide-card">
+      <button class="modal-close" data-close="modal-session-logs">&times;</button>
+      <h2 class="modal-title">Focus Points &amp; Session Log</h2>
+
+      <div class="log-summary-bar" id="home-log-summary">
+        <span>Total Points: 0</span>
+        <span>Completed: 0</span>
+        <span>Focused: 0m</span>
+      </div>
+
+      <div class="log-list" id="home-log-list"></div>
+
+      <div class="custom-actions">
+        <button type="button" class="btn-reset" id="btn-clear-home-logs">Clear Log</button>
+        <button type="button" class="btn-apply" data-close="modal-session-logs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Large Circle Modal (images/lohon.jpg) -->
+  <div class="modal-backdrop" id="modal-home">
+    <div class="home-orb-showcase">
+      <div class="home-orb-large">
+        <img src="images/lohon.jpg" alt="LUMEN Center Emblem" />
+      </div>
+      <button class="nav-btn active" id="close-home-orb">Close</button>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div class="modal-backdrop" id="modal-about">
+    <div class="modal-card">
+      <button class="modal-close" data-close="modal-about">&times;</button>
+      <h2 class="modal-title">About LUMEN</h2>
+      <p style="color: var(--text-muted); line-height: 1.65; font-size: 0.94rem;">
+        LUMEN is a calm, dark-mode focus web application shaped by light, quiet depth, time, memory, and steady personal growth. Designed for solo deep work across <em>Mistwood Sanctuary</em>, <em>Bioluminescent Grove</em>, and <em>Ancient Ruins</em>, completing focus sessions rewards you with points (1 point per 3 minutes; 30 minutes = 10 points) saved via Supabase. Pair rotating ambient music with looping sound effects using independent volume controls, and unlock avatars, sound effects, and phone wallpapers in the Shop.
+      </p>
+    </div>
+  </div>
+
+  <!-- Audio Controller Modal -->
+  <div class="modal-backdrop" id="modal-audio">
+    <div class="modal-card">
+      <button class="modal-close" data-close="modal-audio">&times;</button>
+      <h2 class="modal-title">Background Audio & SFX</h2>
+      <div class="audio-controls-top">
+        <button type="button" class="audio-ctrl-btn" id="btn-mute">Mute</button>
+        <button type="button" class="audio-ctrl-btn active" id="btn-rotate">Rotate: ON</button>
+      </div>
+
+      <!-- Independent Music Volume Slider -->
+      <div class="volume-box">
+        <span class="volume-label">🎵 Music</span>
+        <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="80" />
+        <span class="volume-val" id="volume-val">80%</span>
+      </div>
+
+      <!-- Independent Sound Effects Volume Slider -->
+      <div class="volume-box">
+        <span class="volume-label">🌿 SFX</span>
+        <input type="range" id="sfx-volume-slider" class="volume-slider" min="0" max="100" value="75" />
+        <span class="volume-val" id="sfx-volume-val">75%</span>
+      </div>
+
+      <!-- Locked Looping Sound Effects (Repeats single track continuously) -->
+      <div class="sfx-section">
+        <div class="sfx-heading">Sound Effects (Loop Single Track)</div>
+        <div class="sfx-grid" id="sfx-grid"></div>
+      </div>
+
+      <div class="track-list" id="track-list"></div>
+    </div>
+  </div>
+
+  <!-- Login / Sign Up Modal -->
+  <div class="modal-backdrop" id="modal-login">
+    <div class="modal-card">
+      <button class="modal-close" data-close="modal-login">&times;</button>
+      <h2 class="modal-title">Login to LUMEN</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 14px;">
+        Sign in with your Supabase account to sync points, avatars, and shop unlocks.
+      </p>
+      <input type="email" id="login-email" class="auth-field" placeholder="Email address" />
+      <input type="password" id="login-password" class="auth-field" placeholder="Password" />
+      <div class="auth-btn-row">
+        <button type="button" class="btn-apply" id="btn-do-login">Login</button>
+        <button type="button" class="btn-reset" id="btn-do-signup">Sign Up</button>
+      </div>
+      <p id="login-status" style="color: var(--neon-mint); font-size: 0.82rem; margin-top: 10px;"></p>
+    </div>
+  </div>
+
+  <!-- Profile & Avatar Selection Modal -->
+  <div class="modal-backdrop" id="modal-profile">
+    <div class="modal-card">
+      <button class="modal-close" data-close="modal-profile">&times;</button>
+      <h2 class="modal-title">Profile & Avatars</h2>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;">
+        <span id="profile-user-email" style="font-size: 0.83rem; color: var(--text-muted);"></span>
+        <span class="points-pill" id="profile-points-badge">🪙 0 pts</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Pick a free avatar or equip owned ones.</span>
+        <button type="button" class="btn-reset" id="btn-do-logout" style="flex: 0 0 auto; padding: 6px 12px; font-size: 0.78rem;">Logout</button>
+      </div>
+
+      <div class="avatar-group-label">Free Avatars</div>
+      <div class="avatar-circle-grid" id="free-avatar-grid"></div>
+
+      <div class="avatar-group-label">Normal Avatars (Shop)</div>
+      <div class="avatar-circle-grid" id="normal-avatar-grid"></div>
+
+      <div class="avatar-group-label">Special Avatars (Shop)</div>
+      <div class="avatar-circle-grid" id="special-avatar-grid"></div>
+    </div>
+  </div>
+
+  <!-- Customize Layout & Theme Modal -->
+  <div class="modal-backdrop" id="modal-customize">
+    <div class="modal-card">
+      <button class="modal-close" data-close="modal-customize">&times;</button>
+      <h2 class="modal-title">Customize Sanctuary</h2>
+
+      <!-- 1. Neon Light Palette -->
+      <div class="custom-section">
+        <div class="custom-label">Neon Light Theme</div>
+        <div class="swatch-grid" id="neon-options">
+          <button type="button" class="swatch-btn selected" data-neon="cyanMint">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #00f3ff, #00ffa3);"></span>
+            Cyan & Mint
+          </button>
+          <button type="button" class="swatch-btn" data-neon="bloodCrimson">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #ff1e42, #ff8800);"></span>
+            Crimson Flame
+          </button>
+          <button type="button" class="swatch-btn" data-neon="royalGold">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #ffd700, #ff9d00);"></span>
+            Astral Gold
+          </button>
+          <button type="button" class="swatch-btn" data-neon="mysticViolet">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #c84bff, #00d4ff);"></span>
+            Mystic Violet
+          </button>
+          <button type="button" class="swatch-btn" data-neon="emeraldMist">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #00ff88, #8cffda);"></span>
+            Forest Spirit
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Background Color -->
+      <div class="custom-section">
+        <div class="custom-label">Background Atmosphere</div>
+        <div class="swatch-grid" id="bg-options">
+          <button type="button" class="swatch-btn selected" data-bg="deepPool">
+            <span class="swatch-dot" style="background: #0b1630;"></span>
+            Deep Pool
+          </button>
+          <button type="button" class="swatch-btn" data-bg="obsidianVoid">
+            <span class="swatch-dot" style="background: #050508;"></span>
+            Obsidian Pitch
+          </button>
+          <button type="button" class="swatch-btn" data-bg="mistwoodForest">
+            <span class="swatch-dot" style="background: #071f1a;"></span>
+            Mistwood Dark
+          </button>
+          <button type="button" class="swatch-btn" data-bg="crimsonShadow">
+            <span class="swatch-dot" style="background: #21070d;"></span>
+            Gothic Velvet
+          </button>
+          <button type="button" class="swatch-btn" data-bg="starlightIndigo">
+            <span class="swatch-dot" style="background: #140c2e;"></span>
+            Starlight Nebula
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Background Animation Style -->
+      <div class="custom-section">
+        <div class="custom-label">Background Animation</div>
+        <div class="pill-group" id="anim-options">
+          <button type="button" class="pill-option selected" data-anim="stars">Twinkling Stars</button>
+          <button type="button" class="pill-option" data-anim="fireflies">Fireflies</button>
+          <button type="button" class="pill-option" data-anim="embers">Rising Embers</button>
+          <button type="button" class="pill-option" data-anim="snow">Mist & Snow</button>
+          <button type="button" class="pill-option" data-anim="off">Static (Off)</button>
+        </div>
+      </div>
+
+      <!-- 4. Frame Layout Shape -->
+      <div class="custom-section">
+        <div class="custom-label">Center Frame Layout</div>
+        <div class="pill-group" id="layout-options">
+          <button type="button" class="pill-option selected" data-layout="rounded">Sanctuary Card</button>
+          <button type="button" class="pill-option" data-layout="orb">Crystal Orb</button>
+          <button type="button" class="pill-option" data-layout="sharp">Cyber Frame</button>
+        </div>
+      </div>
+
+      <!-- 5. Neon Glow Brightness & Particle Density -->
+      <div class="custom-section" style="margin-bottom: 14px;">
+        <div class="custom-label">
+          <span>Neon Glow Intensity</span>
+          <span id="glow-val" style="color: var(--text-main);">100%</span>
+        </div>
+        <input type="range" id="glow-slider" class="volume-slider" style="width: 100%; margin-bottom: 12px;" min="20" max="160" value="100" />
+
+        <div class="custom-label">
+          <span>Particle Density</span>
+          <span id="density-val" style="color: var(--text-main);">135</span>
+        </div>
+        <input type="range" id="density-slider" class="volume-slider" style="width: 100%;" min="30" max="260" value="135" />
+      </div>
+
+      <!-- Apply & Reset Buttons -->
+      <div class="custom-actions">
+        <button type="button" class="btn-reset" id="btn-reset-theme">Reset</button>
+        <button type="button" class="btn-apply" id="btn-apply-theme">Apply & Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Page Feedback Modal (Google Form Overlay) -->
+  <div class="modal-backdrop" id="modal-feedback">
+    <div class="modal-card feedback-card">
+      <button class="modal-close" data-close="modal-feedback">&times;</button>
+      <h2 class="modal-title">LUMEN Feedback</h2>
+      <div class="feedback-frame-wrap">
+        <iframe
+          src="https://forms.gle/HZdNKbUbdiMMyo2x5"
+          title="LUMEN Feedback Form"
+          loading="lazy">
+        </iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Audio Elements -->
+  <audio id="bg-audio" preload="auto"></audio>
+  <audio id="sfx-audio" preload="auto" loop></audio>
+
+  <!-- Toast Message -->
+  <div id="toast">
+    <span id="toast-msg"></span>
+    <a href="shop.html" id="toast-shop-link" style="display:none;">Shop</a>
+  </div>
+
+  <script>
+    /* =========================================
+       0. SUPABASE CLIENT, LOCAL POINTS & SESSION LOGS SYNC
+    ========================================= */
+    const SUPABASE_URL = 'https://ruihqefzubqpooxrblgr.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ1aWhxZWZ6dWJxcG9veHJibGdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTYzNzgsImV4cCI6MjExMjQ3MjM3OH0.-5x0kfclNAslb6B7iVqOO-oeprDClzaR8-aK9mMvTpc';
+    let supabaseClient = null;
+    if (window.supabase && SUPABASE_URL.startsWith('http')) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    const LOCAL_POINTS_KEY = 'lumen_points_v1';
+    const LOCAL_LOGS_KEY = 'lumen_session_logs_v1';
+
+    let currentUser = null;
+    let homeSessionLogs = [];
+    let lumenState = {
+      points: 0,
+      selected_avatar: 'avatar/f1.jpeg',
+      unlocked_avatars: ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
+      unlocked_sounds: []
+    };
+
+    function readLocalPointsAndLogs() {
+      let localPts = 0;
+      try {
+        localPts = Math.max(0, parseInt(localStorage.getItem(LOCAL_POINTS_KEY) || '0', 10) || 0);
+      } catch (e) {}
+
+      try {
+        const parsedLogs = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '[]');
+        homeSessionLogs = Array.isArray(parsedLogs) ? parsedLogs : [];
+      } catch (e) {
+        homeSessionLogs = [];
+      }
+      return localPts;
+    }
+
+    function syncDisplayedPoints() {
+      const localPts = readLocalPointsAndLogs();
+      const effectivePoints = Math.max(Number(lumenState.points || 0), localPts);
+      lumenState.points = effectivePoints;
+      try {
+        localStorage.setItem(LOCAL_POINTS_KEY, String(effectivePoints));
+      } catch (e) {}
+      renderUserNavAndProfile();
+      renderHomeSessionLogsModal();
+    }
+
+    function renderHomeSessionLogsModal() {
+      readLocalPointsAndLogs();
+      const summaryEl = document.getElementById('home-log-summary');
+      const listEl = document.getElementById('home-log-list');
+      if (!summaryEl || !listEl) return;
+
+      const completedCount = homeSessionLogs.filter(item => item.status === 'Completed').length;
+      const focusedMinutes = homeSessionLogs
+        .filter(item => item.status === 'Completed')
+        .reduce((sum, item) => sum + Math.max(0, Math.round((item.durationSec || 0) / 60)), 0);
+
+      summaryEl.innerHTML = `
+        <span>Total Points: ${lumenState.points}</span>
+        <span>Completed: ${completedCount}</span>
+        <span>Focused: ${focusedMinutes}m</span>
+      `;
+
+      if (!homeSessionLogs.length) {
+        listEl.innerHTML = `<div class="log-entry"><span class="log-entry-sub">No focus sessions recorded yet.</span></div>`;
+        return;
+      }
+
+      listEl.innerHTML = homeSessionLogs.map(item => {
+        const isDone = item.status === 'Completed';
+        return `
+          <div class="log-entry ${isDone ? 'completed' : ''}">
+            <div>
+              <div class="log-entry-title">${item.status || 'Session'} • ${item.durationText || ''}</div>
+              <div class="log-entry-sub">${item.timeLabel || ''} • ${item.trackName || 'No Audio'}</div>
+            </div>
+            <div class="log-pts-badge">${isDone ? `+${item.points || 0} Pts` : '0 Pts'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function initSupabaseSession() {
+      syncDisplayedPoints();
+      if (!supabaseClient) {
+        renderUserNavAndProfile();
+        renderSfxButtons();
+        return;
+      }
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) {
+        currentUser = session.user;
+        await fetchOrCreateProfile();
+      }
+      syncDisplayedPoints();
+      renderUserNavAndProfile();
+      renderSfxButtons();
+    }
+
+    async function fetchOrCreateProfile() {
+      if (!supabaseClient || !currentUser) return;
+      const localPts = readLocalPointsAndLogs();
+      const { data, error } = await supabaseClient
+        .from('lumen_profiles')
+        .select('*')
+        .eq('id', currentUser.id)
+        .single();
+
+      if (data) {
+        const mergedPts = Math.max(Number(data.points || 0), localPts);
+        lumenState = {
+          points: mergedPts,
+          selected_avatar: data.selected_avatar || 'avatar/f1.jpeg',
+          unlocked_avatars: Array.isArray(data.unlocked_avatars) && data.unlocked_avatars.length
+            ? data.unlocked_avatars
+            : ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
+          unlocked_sounds: Array.isArray(data.unlocked_sounds) ? data.unlocked_sounds : []
+        };
+        if (mergedPts > Number(data.points || 0)) {
+          await supabaseClient.from('lumen_profiles').update({ points: mergedPts }).eq('id', currentUser.id);
+        }
+      } else if (error && error.code === 'PGRST116') {
+        const defaultRow = {
+          id: currentUser.id,
+          email: currentUser.email,
+          points: localPts,
+          selected_avatar: 'avatar/f1.jpeg',
+          unlocked_avatars: ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
+          unlocked_sounds: []
+        };
+        await supabaseClient.from('lumen_profiles').insert([defaultRow]);
+        lumenState = { ...defaultRow };
+      }
+    }
+
+    function renderUserNavAndProfile() {
+      document.getElementById('nav-points').textContent = `🪙 ${lumenState.points} pts`;
+      document.getElementById('profile-points-badge').textContent = `🪙 ${lumenState.points} pts`;
+
+      const authBtn = document.getElementById('btn-auth');
+      if (currentUser) {
+        authBtn.innerHTML = `<img src="${lumenState.selected_avatar}" alt="Avatar" class="nav-avatar-circle" /> Profile`;
+        document.getElementById('profile-user-email').textContent = currentUser.email || '';
+      } else {
+        authBtn.textContent = 'Login';
+      }
+    }
+
+    // Open Session Log modal when clicking the Points pill in the top nav
+    document.getElementById('nav-points').addEventListener('click', () => {
+      syncDisplayedPoints();
+      openModal('modal-session-logs');
+    });
+
+    document.getElementById('btn-clear-home-logs').addEventListener('click', () => {
+      homeSessionLogs = [];
+      try {
+        localStorage.setItem(LOCAL_LOGS_KEY, JSON.stringify([]));
+      } catch (e) {}
+      renderHomeSessionLogsModal();
+      showToast('Session log history cleared');
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === LOCAL_POINTS_KEY || e.key === LOCAL_LOGS_KEY || e.key === 'lumen_custom_theme_v1') {
+        syncDisplayedPoints();
+        try {
+          const saved = localStorage.getItem('lumen_custom_theme_v1');
+          if (saved) {
+            currentSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+            draftSettings = { ...currentSettings };
+            applyVisualSettings(currentSettings, true);
+          }
+        } catch (err) {}
+      }
+    });
+
+    window.addEventListener('focus', syncDisplayedPoints);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncDisplayedPoints();
+    });
+
+    function renderAvatarSections() {
+      const freeGrid = document.getElementById('free-avatar-grid');
+      const normalGrid = document.getElementById('normal-avatar-grid');
+      const specialGrid = document.getElementById('special-avatar-grid');
+
+      freeGrid.innerHTML = '';
+      normalGrid.innerHTML = '';
+      specialGrid.innerHTML = '';
+
+      ['avatar/f1.jpeg', 'avatar/f2.jpeg'].forEach(path => {
+        freeGrid.appendChild(createAvatarCircleButton(path));
+      });
+
+      for (let i = 1; i <= 15; i++) {
+        normalGrid.appendChild(createAvatarCircleButton(`avatar/n${i}.jpeg`));
+      }
+
+      for (let i = 1; i <= 15; i++) {
+        specialGrid.appendChild(createAvatarCircleButton(`avatar/s${i}.jpeg`));
+      }
+    }
+
+    function createAvatarCircleButton(avatarPath) {
+      const isUnlocked = lumenState.unlocked_avatars.includes(avatarPath);
+      const isSelected = lumenState.selected_avatar === avatarPath;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `avatar-circle-btn ${isUnlocked ? '' : 'locked'} ${isSelected ? 'selected' : ''}`;
+      btn.innerHTML = `<img src="${avatarPath}" alt="${avatarPath}" />`;
+
+      btn.addEventListener('click', async () => {
+        if (!isUnlocked) {
+          showToast('This avatar is locked! Unlock it in the Shop.', true);
+          return;
+        }
+        lumenState.selected_avatar = avatarPath;
+        renderUserNavAndProfile();
+        renderAvatarSections();
+
+        if (supabaseClient && currentUser) {
+          await supabaseClient
+            .from('lumen_profiles')
+            .update({ selected_avatar: avatarPath })
+            .eq('id', currentUser.id);
+        }
+      });
+
+      return btn;
+    }
+
+    document.getElementById('btn-auth').addEventListener('click', () => {
+      if (currentUser) {
+        renderUserNavAndProfile();
+        renderAvatarSections();
+        openModal('modal-profile');
+      } else {
+        document.getElementById('login-status').textContent = '';
+        openModal('modal-login');
+      }
+    });
+
+    document.getElementById('btn-do-login').addEventListener('click', async () => {
+      if (!supabaseClient) return;
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const statusEl = document.getElementById('login-status');
+      statusEl.textContent = 'Logging in...';
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        statusEl.textContent = error.message;
+        return;
+      }
+      currentUser = data.user;
+      await fetchOrCreateProfile();
+      syncDisplayedPoints();
+      renderSfxButtons();
+      closeModal('modal-login');
+      renderAvatarSections();
+      openModal('modal-profile');
+      showToast('Logged in! Choose your avatar.');
+    });
+
+    document.getElementById('btn-do-signup').addEventListener('click', async () => {
+      if (!supabaseClient) return;
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const statusEl = document.getElementById('login-status');
+      statusEl.textContent = 'Creating account...';
+
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        statusEl.textContent = error.message;
+        return;
+      }
+      if (data.user) {
+        currentUser = data.user;
+        await fetchOrCreateProfile();
+        syncDisplayedPoints();
+        renderSfxButtons();
+        closeModal('modal-login');
+        renderAvatarSections();
+        openModal('modal-profile');
+        showToast('Account ready! Pick your free avatar.');
+      }
+    });
+
+    document.getElementById('btn-do-logout').addEventListener('click', async () => {
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      currentUser = null;
+      lumenState = {
+        points: readLocalPointsAndLogs(),
+        selected_avatar: 'avatar/f1.jpeg',
+        unlocked_avatars: ['avatar/f1.jpeg', 'avatar/f2.jpeg'],
+        unlocked_sounds: []
+      };
+      renderUserNavAndProfile();
+      renderSfxButtons();
+      closeModal('modal-profile');
+      showToast('Logged out.');
+    });
+
+    /* =========================================
+       1. THEME & LAYOUT CUSTOMIZER ENGINE
+    ========================================= */
+    const NEON_THEMES = {
+      cyanMint: {
+        cyan: '#00f3ff', cyanRgb: '0, 243, 255',
+        mint: '#00ffa3', mintRgb: '0, 255, 163',
+        purple: '#b537f2', purpleRgb: '181, 55, 242'
+      },
+      bloodCrimson: {
+        cyan: '#ff1e42', cyanRgb: '255, 30, 66',
+        mint: '#ff9500', mintRgb: '255, 149, 0',
+        purple: '#a80028', purpleRgb: '168, 0, 40'
+      },
+      royalGold: {
+        cyan: '#ffd700', cyanRgb: '255, 215, 0',
+        mint: '#ff9d00', mintRgb: '255, 157, 0',
+        purple: '#ff6a00', purpleRgb: '255, 106, 0'
+      },
+      mysticViolet: {
+        cyan: '#c84bff', cyanRgb: '200, 75, 255',
+        mint: '#00d4ff', mintRgb: '0, 212, 255',
+        purple: '#7928ca', purpleRgb: '121, 40, 202'
+      },
+      emeraldMist: {
+        cyan: '#00ff88', cyanRgb: '0, 255, 136',
+        mint: '#8cffda', mintRgb: '140, 255, 218',
+        purple: '#00a86b', purpleRgb: '0, 168, 107'
+      }
+    };
+
+    const BG_THEMES = {
+      deepPool: { top: '#0b1630', deep: '#040711' },
+      obsidianVoid: { top: '#0d0f14', deep: '#020204' },
+      mistwoodForest: { top: '#08241e', deep: '#020b09' },
+      crimsonShadow: { top: '#24070e', deep: '#080103' },
+      starlightIndigo: { top: '#170d36', deep: '#050212' }
+    };
+
+    const DEFAULT_SETTINGS = {
+      neon: 'cyanMint',
+      bg: 'deepPool',
+      anim: 'stars',
+      layout: 'rounded',
+      glow: 100,
+      density: 135
+    };
+
+    let currentSettings = { ...DEFAULT_SETTINGS };
+    let draftSettings = { ...DEFAULT_SETTINGS };
+
+    try {
+      const saved = localStorage.getItem('lumen_custom_theme_v1');
+      if (saved) {
+        currentSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+        draftSettings = { ...currentSettings };
+      }
+    } catch (e) {}
+
+    function applyVisualSettings(cfg, rebuildParticles = true) {
+      const root = document.documentElement;
+      const neon = NEON_THEMES[cfg.neon] || NEON_THEMES.cyanMint;
+      const bg = BG_THEMES[cfg.bg] || BG_THEMES.deepPool;
+
+      root.style.setProperty('--neon-cyan', neon.cyan);
+      root.style.setProperty('--neon-cyan-rgb', neon.cyanRgb);
+      root.style.setProperty('--neon-mint', neon.mint);
+      root.style.setProperty('--neon-mint-rgb', neon.mintRgb);
+      root.style.setProperty('--neon-purple', neon.purple);
+      root.style.setProperty('--neon-purple-rgb', neon.purpleRgb);
+      root.style.setProperty('--bg-top', bg.top);
+      root.style.setProperty('--bg-deep', bg.deep);
+      root.style.setProperty('--glow-mult', (cfg.glow / 100).toFixed(2));
+
+      const waveBox = document.getElementById('wave-box');
+      waveBox.classList.remove('orb-mode');
+      if (cfg.layout === 'orb') {
+        waveBox.classList.add('orb-mode');
+        root.style.setProperty('--frame-radius', '50%');
+      } else if (cfg.layout === 'sharp') {
+        root.style.setProperty('--frame-radius', '6px');
+      } else {
+        root.style.setProperty('--frame-radius', '26px');
+      }
+
+      if (rebuildParticles) {
+        initParticles(cfg);
+      }
+    }
+
+    function syncCustomizerModalUI(cfg) {
+      document.querySelectorAll('#neon-options .swatch-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.neon === cfg.neon);
+      });
+      document.querySelectorAll('#bg-options .swatch-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.bg === cfg.bg);
+      });
+      document.querySelectorAll('#anim-options .pill-option').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.anim === cfg.anim);
+      });
+      document.querySelectorAll('#layout-options .pill-option').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.layout === cfg.layout);
+      });
+
+      document.getElementById('glow-slider').value = cfg.glow;
+      document.getElementById('glow-val').textContent = `${cfg.glow}%`;
+
+      document.getElementById('density-slider').value = cfg.density;
+      document.getElementById('density-val').textContent = cfg.density;
+    }
+
+    document.querySelectorAll('#neon-options .swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftSettings.neon = btn.dataset.neon;
+        syncCustomizerModalUI(draftSettings);
+        applyVisualSettings(draftSettings, true);
+      });
+    });
+
+    document.querySelectorAll('#bg-options .swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftSettings.bg = btn.dataset.bg;
+        syncCustomizerModalUI(draftSettings);
+        applyVisualSettings(draftSettings, false);
+      });
+    });
+
+    document.querySelectorAll('#anim-options .pill-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftSettings.anim = btn.dataset.anim;
+        syncCustomizerModalUI(draftSettings);
+        applyVisualSettings(draftSettings, true);
+      });
+    });
+
+    document.querySelectorAll('#layout-options .pill-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftSettings.layout = btn.dataset.layout;
+        syncCustomizerModalUI(draftSettings);
+        applyVisualSettings(draftSettings, false);
+      });
+    });
+
+    document.getElementById('glow-slider').addEventListener('input', (e) => {
+      draftSettings.glow = Number(e.target.value);
+      document.getElementById('glow-val').textContent = `${draftSettings.glow}%`;
+      applyVisualSettings(draftSettings, false);
+    });
+
+    document.getElementById('density-slider').addEventListener('input', (e) => {
+      draftSettings.density = Number(e.target.value);
+      document.getElementById('density-val').textContent = draftSettings.density;
+      applyVisualSettings(draftSettings, true);
+    });
+
+    document.getElementById('btn-apply-theme').addEventListener('click', () => {
+      currentSettings = { ...draftSettings };
+      try {
+        localStorage.setItem('lumen_custom_theme_v1', JSON.stringify(currentSettings));
+      } catch (e) {}
+      applyVisualSettings(currentSettings, true);
+      closeModal('modal-customize');
+      showToast('Custom theme saved & applied!');
+    });
+
+    document.getElementById('btn-reset-theme').addEventListener('click', () => {
+      draftSettings = { ...DEFAULT_SETTINGS };
+      currentSettings = { ...DEFAULT_SETTINGS };
+      try {
+        localStorage.removeItem('lumen_custom_theme_v1');
+      } catch (e) {}
+      syncCustomizerModalUI(currentSettings);
+      applyVisualSettings(currentSettings, true);
+      showToast('Restored default LUMEN theme');
+    });
+
+    /* =========================================
+       2. MULTI-STYLE BACKGROUND ANIMATION CANVAS
+    ========================================= */
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let activeAnimType = currentSettings.anim;
+
+    function initParticles(cfg = currentSettings) {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      activeAnimType = cfg.anim;
+
+      if (activeAnimType === 'off') {
+        particles = [];
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const neon = NEON_THEMES[cfg.neon] || NEON_THEMES.cyanMint;
+      const count = cfg.density || 135;
+
+      particles = Array.from({ length: count }, () => {
+        if (activeAnimType === 'fireflies') {
+          return {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 2.6 + 1.2,
+            alpha: Math.random(),
+            speed: (Math.random() * 0.02 + 0.006) * (Math.random() < 0.5 ? 1 : -1),
+            vx: (Math.random() - 0.5) * 0.55,
+            vy: (Math.random() - 0.5) * 0.55,
+            color: Math.random() < 0.6 ? neon.mint : neon.cyan,
+            glow: true
+          };
+        } else if (activeAnimType === 'embers') {
+          return {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 2.2 + 0.8,
+            alpha: Math.random() * 0.8 + 0.2,
+            speed: -(Math.random() * 0.008 + 0.002),
+            vx: (Math.random() - 0.5) * 0.4,
+            vy: -(Math.random() * 1.1 + 0.35),
+            color: Math.random() < 0.5 ? neon.cyan : neon.mint,
+            glow: true
+          };
+        } else if (activeAnimType === 'snow') {
+          return {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 2.5 + 0.8,
+            alpha: Math.random() * 0.6 + 0.2,
+            speed: 0,
+            vx: (Math.random() - 0.5) * 0.45,
+            vy: Math.random() * 0.75 + 0.25,
+            color: Math.random() < 0.25 ? neon.cyan : '#ffffff',
+            glow: false
+          };
+        } else {
+          return {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.7 + 0.3,
+            alpha: Math.random(),
+            speed: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+            vx: 0,
+            vy: -(Math.random() * 0.15 + 0.03),
+            color: Math.random() < 0.25 ? neon.cyan : (Math.random() < 0.2 ? neon.mint : '#ffffff'),
+            glow: false
+          };
+        }
+      });
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (activeAnimType !== 'off') {
+        for (const p of particles) {
+          p.alpha += p.speed;
+          if (activeAnimType === 'embers') {
+            if (p.alpha <= 0.05) {
+              p.y = canvas.height + 5;
+              p.x = Math.random() * canvas.width;
+              p.alpha = Math.random() * 0.8 + 0.2;
+            }
+          } else if (p.speed !== 0) {
+            if (p.alpha >= 1 || p.alpha <= 0.15) p.speed *= -1;
+          }
+
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < -5) p.x = canvas.width + 5;
+          if (p.x > canvas.width + 5) p.x = -5;
+          if (p.y < -5) p.y = canvas.height + 5;
+          if (p.y > canvas.height + 5) p.y = -5;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0.08, Math.min(1, p.alpha));
+
+          if (p.glow) {
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(animateParticles);
+    }
+
+    window.addEventListener('resize', () => initParticles(draftSettings));
+    applyVisualSettings(currentSettings, true);
+    animateParticles();
+
+    /* =========================================
+       3. INTRO SPLASH (images/logo.jpg + LUMEN)
+    ========================================= */
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('intro-splash').classList.add('hidden');
+      }, 1900);
+      initSupabaseSession();
+      autoStartAudio();
+    });
+
+    /* =========================================
+       4. SEAMLESS 10s VIDEO CROSSFADE LOOP
+    ========================================= */
+    const v1 = document.getElementById('wave-vid-1');
+    const v2 = document.getElementById('wave-vid-2');
+    let activeVid = v1;
+    let standbyVid = v2;
+    let isCrossfading = false;
+    const FADE_DURATION = 1.2;
+
+    function monitorSeamlessLoop() {
+      if (activeVid.duration && !isCrossfading) {
+        const timeLeft = activeVid.duration - activeVid.currentTime;
+        if (timeLeft <= FADE_DURATION && timeLeft > 0) {
+          isCrossfading = true;
+          standbyVid.currentTime = 0;
+          standbyVid.play().catch(() => {});
+          standbyVid.style.opacity = '1';
+          activeVid.style.opacity = '0';
+
+          setTimeout(() => {
+            activeVid.pause();
+            activeVid.currentTime = 0;
+            const temp = activeVid;
+            activeVid = standbyVid;
+            standbyVid = temp;
+            isCrossfading = false;
+          }, FADE_DURATION * 1000);
+        }
+      }
+      requestAnimationFrame(monitorSeamlessLoop);
+    }
+
+    v1.play().then(() => {
+      requestAnimationFrame(monitorSeamlessLoop);
+    }).catch(() => {
+      document.body.addEventListener('click', () => {
+        if (activeVid.paused) activeVid.play().catch(() => {});
+      }, { once: true });
+      requestAnimationFrame(monitorSeamlessLoop);
+    });
+
+    /* =========================================
+       5. MODALS & NAVIGATION CONTROLS
+    ========================================= */
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      if (id === 'modal-customize') {
+        draftSettings = { ...currentSettings };
+        applyVisualSettings(currentSettings, true);
+      }
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) {
+          closeModal(backdrop.id);
+        }
+      });
+    });
+
+    let toastTimer;
+    function showToast(msg, showShopLink = false) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-shop-link').style.display = showShopLink ? 'inline' : 'none';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    document.getElementById('btn-home').addEventListener('click', () => openModal('modal-home'));
+    document.getElementById('close-home-orb').addEventListener('click', () => closeModal('modal-home'));
+    document.getElementById('btn-about').addEventListener('click', () => openModal('modal-about'));
+    document.getElementById('btn-audio').addEventListener('click', () => {
+      renderSfxButtons();
+      openModal('modal-audio');
+    });
+
+    document.getElementById('btn-customize').addEventListener('click', () => {
+      draftSettings = { ...currentSettings };
+      syncCustomizerModalUI(draftSettings);
+      openModal('modal-customize');
+    });
+
+    document.getElementById('btn-feedback').addEventListener('click', () => openModal('modal-feedback'));
+
+    document.getElementById('btn-share').addEventListener('click', async () => {
+      const shareData = {
+        title: 'LUMEN — Quiet Focus. Living Worlds.',
+        text: 'LUMEN is a calm, dark-mode focus web application shaped by light, quiet depth, time, memory, and steady personal growth.',
+        url: window.location.href
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+        } catch (err) {}
+      } else {
+        navigator.clipboard.writeText(window.location.href);
+        showToast('Website link copied to clipboard!');
+      }
+    });
+
+    /* =========================================
+       6. AUDIO PLAYER (h1.mp3 - h30.mp3) & LOCKED LOOP SFX (s1.mp3 - s5.mp3)
+    ========================================= */
+    const trackNames = [
+      "Mist Drift",
+      "Starlight Pulse",
+      "Deep Echo",
+      "Quiet Horizon",
+      "Night Glow",
+      "Soft Current",
+      "Silver Canopy",
+      "Stillness Wave",
+      "Dawn Whisper",
+      "Lumen Tide",
+      "Emerald Hollow",
+      "Velvet Dusk",
+      "Celestial Rain",
+      "Amber Lantern",
+      " Frostpine Breeze",
+      "Moonlit Brook",
+      "Echoing Stone",
+      "Crystal Dew",
+      "Shadowed Fern",
+      "Astral Drift",
+      "Silent Reverie",
+      "Golden Moss",
+      "Midnight Ripple",
+      "Distant Chime",
+      "Foggy Ridge",
+      "Aurora Veil",
+      "Quiet Pulse",
+      "Ancient Root",
+      "Starfall Calm",
+      "Eternal Sanctuary"
+    ];
+
+    const tracks = trackNames.map((title, i) => ({
+      index: i,
+      count: String(i + 1).padStart(2, '0'),
+      title: title.trim(),
+      file: `audio/h${i + 1}.mp3`
+    }));
+
+    const SOUND_EFFECT_ITEMS = [
+      { id: 'audio/s1.mp3', label: 'Wind Chime' },
+      { id: 'audio/s2.mp3', label: 'Singing Bowl' },
+      { id: 'audio/s3.mp3', label: 'Soft Rain' },
+      { id: 'audio/s4.mp3', label: 'Forest Canopy' },
+      { id: 'audio/s5.mp3', label: 'Beach Sound' }
+    ];
+
+    const bgAudio = document.getElementById('bg-audio');
+    const sfxAudio = document.getElementById('sfx-audio');
+    const trackListEl = document.getElementById('track-list');
+    const sfxGridEl = document.getElementById('sfx-grid');
+    const muteBtn = document.getElementById('btn-mute');
+    const rotateBtn = document.getElementById('btn-rotate');
+    const volumeSlider = document.getElementById('volume-slider');
+    const volumeVal = document.getElementById('volume-val');
+    const sfxVolumeSlider = document.getElementById('sfx-volume-slider');
+    const sfxVolumeVal = document.getElementById('sfx-volume-val');
+    const navAudioBtn = document.getElementById('btn-audio');
+
+    let currentTrackIndex = 0;
+    let isRotateMode = true;
+    let isPlaying = false;
+    let savedVolume = 0.8;
+    let activeSfxId = null;
+
+    bgAudio.volume = savedVolume;
+    sfxAudio.volume = Number(sfxVolumeSlider.value) / 100;
+    sfxAudio.loop = true;
+
+    function syncVolumeUI() {
+      const pct = bgAudio.muted ? 0 : Math.round(bgAudio.volume * 100);
+      volumeSlider.value = pct;
+      volumeVal.textContent = `${pct}%`;
+      sfxVolumeVal.textContent = `${sfxVolumeSlider.value}%`;
+    }
+
+    volumeSlider.addEventListener('input', () => {
+      const pct = Number(volumeSlider.value);
+      bgAudio.volume = pct / 100;
+      if (pct > 0) {
+        savedVolume = pct / 100;
+        bgAudio.muted = false;
+      } else {
+        bgAudio.muted = true;
+      }
+      volumeVal.textContent = `${pct}%`;
+      updateAudioLabels();
+    });
+
+    sfxVolumeSlider.addEventListener('input', () => {
+      const pct = Number(sfxVolumeSlider.value);
+      sfxAudio.volume = pct / 100;
+      sfxVolumeVal.textContent = `${pct}%`;
+    });
+
+    function renderSfxButtons() {
+      sfxGridEl.innerHTML = '';
+      SOUND_EFFECT_ITEMS.forEach(item => {
+        const unlocked = lumenState.unlocked_sounds.includes(item.id);
+        const playing = activeSfxId === item.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sfx-chip-btn ${unlocked ? '' : 'locked'} ${playing ? 'playing' : ''}`;
+        btn.innerHTML = `<span>${item.label}</span><span>${unlocked ? (playing ? '⏹' : '▶') : '🔒'}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (!unlocked) {
+            showToast(`"${item.label}" is locked! Get it in the Shop.`, true);
+            return;
+          }
+          if (activeSfxId === item.id) {
+            sfxAudio.pause();
+            activeSfxId = null;
+          } else {
+            activeSfxId = item.id;
+            sfxAudio.src = item.id;
+            sfxAudio.loop = true;
+            sfxAudio.play().catch(() => {});
+          }
+          renderSfxButtons();
+        });
+
+        sfxGridEl.appendChild(btn);
+      });
+    }
+
+    function playTrack(idx) {
+      currentTrackIndex = idx;
+      bgAudio.src = tracks[idx].file;
+      bgAudio.play().then(() => {
+        isPlaying = true;
+        navAudioBtn.classList.add('audio-playing');
+        renderTrackList();
+      }).catch(() => {
+        renderTrackList();
+      });
+    }
+
+    function autoStartAudio() {
+      bgAudio.src = tracks[0].file;
+      bgAudio.play().then(() => {
+        isPlaying = true;
+        navAudioBtn.classList.add('audio-playing');
+        renderTrackList();
+      }).catch(() => {
+        const startOnInteraction = () => {
+          if (!isPlaying) {
+            playTrack(currentTrackIndex);
+          }
+          document.removeEventListener('click', startOnInteraction);
+          document.removeEventListener('keydown', startOnInteraction);
+          document.removeEventListener('touchstart', startOnInteraction);
+        };
+        document.addEventListener('click', startOnInteraction);
+        document.addEventListener('keydown', startOnInteraction);
+        document.addEventListener('touchstart', startOnInteraction);
+      });
+    }
+
+    bgAudio.addEventListener('ended', () => {
+      if (isRotateMode) {
+        const nextIdx = (currentTrackIndex + 1) % tracks.length;
+        playTrack(nextIdx);
+      } else {
+        bgAudio.currentTime = 0;
+        bgAudio.play();
+      }
+    });
+
+    muteBtn.addEventListener('click', () => {
+      if (!bgAudio.muted && bgAudio.volume > 0) {
+        savedVolume = bgAudio.volume;
+        bgAudio.muted = true;
+      } else {
+        bgAudio.muted = false;
+        bgAudio.volume = savedVolume > 0 ? savedVolume : 0.8;
+      }
+      syncVolumeUI();
+      updateAudioLabels();
+    });
+
+    rotateBtn.addEventListener('click', () => {
+      isRotateMode = !isRotateMode;
+      updateAudioLabels();
+    });
+
+    function updateAudioLabels() {
+      const isMutedNow = bgAudio.muted || bgAudio.volume === 0;
+      muteBtn.textContent = isMutedNow ? 'Unmute' : 'Mute';
+      muteBtn.classList.toggle('muted', isMutedNow);
+
+      rotateBtn.textContent = isRotateMode ? 'Rotate: ON' : 'Rotate: OFF';
+      rotateBtn.classList.toggle('active', isRotateMode);
+    }
+
+    function renderTrackList() {
+      trackListEl.innerHTML = '';
+      tracks.forEach((t, idx) => {
+        const item = document.createElement('div');
+        const active = isPlaying && currentTrackIndex === idx;
+        item.className = 'track-item' + (active ? ' playing' : '');
+        item.innerHTML = `
+          <span><span class="track-count">${t.count}</span>${t.title}</span>
+          <span>${active ? '●' : '▶'}</span>
+        `;
+        item.addEventListener('click', () => playTrack(idx));
+        trackListEl.appendChild(item);
+      });
+    }
+
+    syncVolumeUI();
+    updateAudioLabels();
+    renderTrackList();
+    renderSfxButtons();
+  </script>
 </body>
 </html>
