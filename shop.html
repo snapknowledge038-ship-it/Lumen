@@ -264,6 +264,7 @@
       position: absolute;
       top: 10px;
       right: 10px;
+      z-index: 5;
       font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
@@ -298,10 +299,15 @@
       object-fit: cover;
       background: #050a18;
       display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    /* Wallpaper Media */
+    /* Wallpaper Media & Protection */
     .wallpaper-preview-box {
+      position: relative;
       width: 100%;
       aspect-ratio: 9 / 16;
       max-height: 220px;
@@ -310,6 +316,9 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: #050a18;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .wallpaper-preview-box img {
@@ -317,7 +326,37 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.35s ease;
+      transition: transform 0.35s ease, filter 0.3s ease;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .wallpaper-preview-box.locked img {
+      filter: brightness(0.84);
+    }
+
+    .wallpaper-lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(4, 7, 17, 0.72) 0%, rgba(4, 7, 17, 0.12) 55%, transparent 100%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+      pointer-events: none;
+    }
+
+    .wallpaper-lock-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #eaf6ff;
+      background: rgba(4, 7, 17, 0.78);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
     }
 
     .shop-card:hover .wallpaper-preview-box img {
@@ -457,12 +496,52 @@
       box-shadow: 0 0 36px rgba(var(--neon-cyan-rgb), 0.3);
     }
 
-    .preview-modal-card img {
+    .modal-img-shield {
+      position: relative;
       width: 100%;
-      max-height: 68vh;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #040711;
+      display: flex;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .modal-img-shield img {
+      width: 100%;
+      max-height: 66vh;
       object-fit: contain;
       border-radius: 14px;
-      background: #040711;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .modal-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      background: rgba(4, 7, 17, 0.22);
+    }
+
+    .modal-watermark span {
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.88);
+      background: rgba(4, 7, 17, 0.72);
+      border: 1px solid rgba(var(--neon-cyan-rgb), 0.5);
+      padding: 7px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
     }
 
     /* Toast */
@@ -483,6 +562,8 @@
       pointer-events: none;
       transition: 0.3s ease;
       z-index: 400;
+      text-align: center;
+      max-width: 90vw;
     }
 
     #toast.show {
@@ -548,7 +629,7 @@
     <section class="shop-section" data-category="wallpapers">
       <div class="section-header">
         <h2 class="section-title">LUMEN Phone Wallpapers</h2>
-        <span class="section-hint">20 pts each • Buy to unlock &amp; download directly to your phone</span>
+        <span class="section-hint">20 pts each • Unlock with points before downloading</span>
       </div>
       <div class="items-grid" id="shop-wallpapers-grid"></div>
     </section>
@@ -558,9 +639,14 @@
   <div class="modal-backdrop" id="wallpaper-modal">
     <div class="preview-modal-card">
       <h3 id="wp-modal-title" style="color: var(--neon-cyan); font-size: 1.05rem;">Wallpaper Preview</h3>
-      <img id="wp-modal-img" src="" alt="Wallpaper Preview" />
+      <div class="modal-img-shield" id="wp-modal-shield">
+        <img id="wp-modal-img" src="" alt="Wallpaper Preview" draggable="false" />
+        <div class="modal-watermark" id="wp-modal-watermark">
+          <span>🔒 Unlock for 20 pts</span>
+        </div>
+      </div>
       <div class="card-btn-group">
-        <button type="button" id="wp-modal-download" class="action-btn btn-download">⬇ Download</button>
+        <button type="button" id="wp-modal-primary-btn" class="action-btn btn-buy">🪙 20 pts</button>
         <button type="button" id="wp-modal-close" class="action-btn btn-secondary">Close</button>
       </div>
     </div>
@@ -733,11 +819,14 @@
         shopState.unlocked_avatars = Array.from(mergedAvatars);
         const mergedSounds = new Set([...shopState.unlocked_sounds, ...(data.unlocked_sounds || [])]);
         shopState.unlocked_sounds = Array.from(mergedSounds);
+        const mergedWallpapers = new Set([...shopState.unlocked_wallpapers, ...(data.unlocked_wallpapers || [])]);
+        shopState.unlocked_wallpapers = Array.from(mergedWallpapers);
         saveLocalState();
         await pushStateToSupabase();
       }
       updatePointsDisplay();
       renderAllShopSections();
+      updateModalUI();
     }
 
     async function pushStateToSupabase() {
@@ -748,7 +837,8 @@
           points: shopState.points,
           selected_avatar: shopState.selected_avatar,
           unlocked_avatars: shopState.unlocked_avatars,
-          unlocked_sounds: shopState.unlocked_sounds
+          unlocked_sounds: shopState.unlocked_sounds,
+          unlocked_wallpapers: shopState.unlocked_wallpapers
         })
         .eq('id', currentUser.id);
     }
@@ -767,9 +857,15 @@
     }
 
     /* =========================================
-       3. DIRECT PHONE DOWNLOAD HELPER
+       3. STRICT POINT-VERIFIED DOWNLOAD HELPER
     ========================================= */
     async function downloadWallpaperToPhone(srcPath, fileName) {
+      // Strict check: block download if wallpaper is not unlocked with points
+      if (!shopState.unlocked_wallpapers.includes(srcPath)) {
+        showToast('🔒 Unlock this wallpaper with 20 pts first!');
+        return;
+      }
+
       showToast(`Downloading ${fileName}...`);
       try {
         const res = await fetch(srcPath);
@@ -854,7 +950,7 @@
     async function handlePurchase(type, itemId, price, label) {
       if (shopState.points < price) {
         showToast(`Need ${price - shopState.points} more pts! Complete a Study Timer session.`);
-        return;
+        return false;
       }
 
       shopState.points -= price;
@@ -870,8 +966,10 @@
       saveLocalState();
       updatePointsDisplay();
       renderAllShopSections();
+      updateModalUI();
       await pushStateToSupabase();
       showToast(`Unlocked "${label}"!`);
+      return true;
     }
 
     async function equipAvatar(avatarId, label) {
@@ -932,7 +1030,7 @@
         card.innerHTML = `
           <span class="tier-badge ${isSpecial ? 'special' : ''}">${isSpecial ? 'Special' : 'Normal'}</span>
           <div class="avatar-preview-ring">
-            <img src="${item.id}" alt="${item.name}" loading="lazy" />
+            <img src="${item.id}" alt="${item.name}" loading="lazy" draggable="false" />
           </div>
           <div class="item-name">${item.name}</div>
           <div class="card-btn-group">
@@ -960,31 +1058,63 @@
       });
     }
 
+    /* =========================================
+       WALLPAPER PREVIEW MODAL (LOCKED UNTIL PURCHASED)
+    ========================================= */
     let modalWallpaperItem = null;
+
+    function updateModalUI() {
+      if (!modalWallpaperItem) return;
+      const isOwned = shopState.unlocked_wallpapers.includes(modalWallpaperItem.id);
+      const watermark = document.getElementById('wp-modal-watermark');
+      const primaryBtn = document.getElementById('wp-modal-primary-btn');
+
+      if (isOwned) {
+        watermark.style.display = 'none';
+        primaryBtn.className = 'action-btn btn-download';
+        primaryBtn.textContent = '⬇ Download';
+      } else {
+        watermark.style.display = 'flex';
+        watermark.querySelector('span').textContent = `🔒 Unlock for ${modalWallpaperItem.price} pts`;
+        primaryBtn.className = 'action-btn btn-buy';
+        primaryBtn.textContent = `🪙 Unlock (${modalWallpaperItem.price} pts)`;
+      }
+    }
 
     function openWallpaperPreview(item) {
       modalWallpaperItem = item;
       const modal = document.getElementById('wallpaper-modal');
       document.getElementById('wp-modal-title').textContent = item.name;
       document.getElementById('wp-modal-img').src = item.id;
+      updateModalUI();
       modal.classList.add('open');
     }
 
-    document.getElementById('wp-modal-download').addEventListener('click', () => {
-      if (modalWallpaperItem) {
+    document.getElementById('wp-modal-primary-btn').addEventListener('click', async () => {
+      if (!modalWallpaperItem) return;
+      const isOwned = shopState.unlocked_wallpapers.includes(modalWallpaperItem.id);
+
+      if (isOwned) {
         downloadWallpaperToPhone(modalWallpaperItem.id, modalWallpaperItem.fileName);
+      } else {
+        await handlePurchase('wallpaper', modalWallpaperItem.id, modalWallpaperItem.price, modalWallpaperItem.name);
       }
     });
 
     document.getElementById('wp-modal-close').addEventListener('click', () => {
       document.getElementById('wallpaper-modal').classList.remove('open');
+      modalWallpaperItem = null;
     });
 
     document.getElementById('wallpaper-modal').addEventListener('click', (e) => {
       if (e.target.id === 'wallpaper-modal') {
         document.getElementById('wallpaper-modal').classList.remove('open');
+        modalWallpaperItem = null;
       }
     });
+
+    // Block right-click / long-press save on wallpaper preview boxes & modal
+    document.getElementById('wp-modal-shield').addEventListener('contextmenu', (e) => e.preventDefault());
 
     function renderWallpapersSection() {
       const grid = document.getElementById('shop-wallpapers-grid');
@@ -997,8 +1127,13 @@
         card.className = `shop-card ${owned ? 'owned' : ''}`;
         card.innerHTML = `
           <span class="tier-badge">9:16 Wall</span>
-          <div class="wallpaper-preview-box" data-wp-view="${item.id}">
-            <img src="${item.id}" alt="${item.name}" loading="lazy" />
+          <div class="wallpaper-preview-box ${owned ? '' : 'locked'}" data-wp-view="${item.id}">
+            <img src="${item.id}" alt="${item.name}" loading="lazy" draggable="false" />
+            ${owned ? '' : `
+              <div class="wallpaper-lock-overlay">
+                <span class="wallpaper-lock-tag">🔒 Locked</span>
+              </div>
+            `}
           </div>
           <div class="item-name">${item.name}</div>
           <div class="card-btn-group">
@@ -1010,7 +1145,9 @@
           </div>
         `;
 
-        card.querySelector('[data-wp-view]').addEventListener('click', () => openWallpaperPreview(item));
+        const previewBox = card.querySelector('[data-wp-view]');
+        previewBox.addEventListener('click', () => openWallpaperPreview(item));
+        previewBox.addEventListener('contextmenu', (e) => e.preventDefault());
 
         const dlBtn = card.querySelector('[data-wp-dl]');
         if (dlBtn) {
@@ -1051,6 +1188,7 @@
       loadLocalState();
       updatePointsDisplay();
       renderAllShopSections();
+      updateModalUI();
     });
 
     loadLocalState();
